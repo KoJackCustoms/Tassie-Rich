@@ -71,3 +71,10 @@ something only you know, and use that as your name instead.
 - `server.js`: HTTP server, rooms, bots and turn timing (Server-Sent Events plus POST requests)
 - `game.js`: all the rules, cards, casino, mystery box and pokies
 - `public/index.html`: menu, lobby, board and animations
+
+## Saved games (crash recovery)
+
+The server saves every active game to disk after each move and loads them again when it starts, so a crash or restart does not lose a game. Players just reopen the link (or refresh) and rejoin as themselves. A save is deleted when the game finishes or the last human leaves.
+
+- Saves go to the folder in the `DATA_DIR` environment variable (default: a `data` folder next to `server.js`). Set `TR_SAVE=0` to turn saving off.
+- On Render's free plan the disk is wiped on every redeploy and when the service spins down, so saves only survive a crash or an in-place restart. To keep games across redeploys, add a Render persistent disk (a paid add-on) and set `DATA_DIR` to its mount path. A ready-made block is commented out in `render.yaml`.

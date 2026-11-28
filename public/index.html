@@ -483,6 +483,22 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
 .wal{animation:wup .35s ease-in-out infinite alternate;transform-box:view-box;transform-origin:60px 250px}.war{animation:wup .35s ease-in-out .17s infinite alternate;transform-box:view-box;transform-origin:240px 250px}@keyframes wup{to{transform:rotate(-9deg)}}
 .war{animation-name:wup2}@keyframes wup2{to{transform:rotate(9deg)}}
 .wsl{animation:wsl .3s linear infinite alternate}@keyframes wsl{from{opacity:.2}to{opacity:1}}
+
+/* v5 */
+.ob0.mg{opacity:1!important;background-image:radial-gradient(circle,rgba(0,0,0,.7) 0 1.5px,transparent 1.8px)!important}
+#ovl .bd{position:static;display:inline-flex;inset:auto;font-size:11px;vertical-align:middle;margin-left:6px}
+.dd-row.dd-now{background:#ffe08a;font-weight:800;margin:0 -4px;padding:0 4px}
+.pkb:disabled{opacity:.28;cursor:not-allowed}.pkb:disabled .k{filter:grayscale(1)}
+#ovl.dockd{background:transparent!important;pointer-events:none;justify-content:flex-end;align-items:flex-start;padding:12px}
+#ovl.dockd .ob{pointer-events:auto;width:min(96vw,320px)!important;max-height:calc(100vh - 24px);box-shadow:0 8px 30px #0007;border-color:var(--accent)}
+#ovl.dockd .bw{display:block}#ovl.dockd .deed,#ovl.dockd .bw>.dd{display:none}
+#ovl.dockd h2{margin:0 0 4px}
+.dockn{font-size:13px;margin:8px 0 0;padding:6px 8px;background:color-mix(in srgb,var(--accent) 18%,transparent);border-radius:6px}
+@media(max-width:900px){#ovl.dockd{align-items:flex-end;justify-content:center;padding:0}#ovl.dockd .ob{width:100%!important;max-height:42vh}}
+.bq p,.dockn{font:400 14px/1.45 system-ui,sans-serif!important;letter-spacing:normal!important;text-transform:none!important;color:var(--ink)}
+.bq p b{font-weight:800}
+.bq h2{color:var(--ink)!important;font-size:21px!important;letter-spacing:.01em}
+.bq .rt td{font:600 14px system-ui;letter-spacing:normal;color:var(--ink)!important}
 </style>
 </head>
 <body>
@@ -882,8 +898,8 @@ function renderLobby(){const L=R.lobby,host=R.you===R.host,r=R.rules;
  $('#lb-add').disabled=L.length>=r.maxPlayers;$('#lb-start').disabled=L.length<2;
  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>act('removeBot',{idx:+b.dataset.rm}))}
 function lookUI(){const me=R.lobby[R.you];if(!me)return;
- $('#lb-icons').innerHTML=PIC.map((s,i)=>`<button class="pkb${me.icon===i?' sel':''}" data-ic="${i}" title="${PIC_NAMES[i]}" aria-label="${PIC_NAMES[i]}"><span class="k" style="${me.icon===i?`background:${me.color};--pc:${me.color}`:'background:transparent;--pc:#fff'}">${me.icon===i?s:PICB[i].replace(/var\(--pc\)/g,'#fff')}</span></button>`).join('');
- $('#lb-cols').innerHTML=COLOURS.map(c=>{const taken=R.lobby.some((p,i)=>i!==R.you&&p.color===c);return`<button class="pcl${me.color===c?' sel':''}" data-co="${c}" style="background:${c}" ${taken?'disabled':''} title="${taken?'Taken':'Choose'}" aria-label="Colour ${c}${taken?' (taken)':''}"></button>`}).join('');
+ $('#lb-icons').innerHTML=PIC.map((s,i)=>{const tk=R.lobby.find((p,k)=>k!==R.you&&p.icon===i);return`<button class="pkb${me.icon===i?' sel':''}" data-ic="${i}" ${tk?'disabled':''} title="${PIC_NAMES[i]}${tk?' (taken by '+esc(tk.name)+')':''}" aria-label="${PIC_NAMES[i]}${tk?' (taken)':''}"><span class="k" style="${me.icon===i?`background:${me.color};--pc:${me.color}`:'background:transparent;--pc:#fff'}">${me.icon===i?s:PICB[i].replace(/var\(--pc\)/g,'#fff')}</span></button>`}).join('');
+ $('#lb-cols').innerHTML=COLOURS.map(c=>{const taken=R.lobby.some((p,i)=>i!==R.you&&p.color===c);return`<button class="pcl${me.color===c?' sel':''}" data-co="${c}" style="background:${c}" ${taken?'disabled':''} title="${taken?'Taken by '+esc(R.lobby.find((p,i)=>i!==R.you&&p.color===c).name):'Choose'}" aria-label="Colour ${c}${taken?' (taken)':''}"></button>`}).join('');
  document.querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>act('setLook',{icon:+b.dataset.ic}));
  document.querySelectorAll('[data-co]').forEach(b=>b.onclick=()=>act('setLook',{color:b.dataset.co}))}
 $('#lb-add').onclick=()=>act('addBot');
@@ -1084,7 +1100,7 @@ let OV=null,TS=null,OVI=-1,GB={bet:100},GK='',AB='';
 const LOCK=['buy','gamble','spin','jail','gspec','win'],AUTOOV=['buy','gamble','spin','jail','gspec'];let SLOTKEEP=false,GT=0,TDT=0,TDL=-1;
 const stopDraft=()=>{clearInterval(TDT);TDT=0;if(TDL>=0){TDL=-1;act('tradeDraft',{to:-1})}};
 const closeOv=()=>{if(OV==='trade')stopDraft();OV=null;TS=null;$('#ovl').hidden=true;setTimeout(()=>{try{if(R&&R.g)autoTrade()}catch(e){}},350)};
-function ovShow(h,cls){const o=$('#ovl');o.innerHTML='<div class="ob'+(cls?' '+cls:'')+'">'+h+'</div>';o.hidden=false;o.onclick=e=>{if(e.target===o&&!LOCK.includes(OV))closeOv()}}
+function ovShow(h,cls){const o=$('#ovl');o.classList.toggle('dockd',/\bdock\b/.test(cls||''));o.innerHTML='<div class="ob'+(cls?' '+cls:'')+'">'+h+'</div>';o.hidden=false;o.onclick=e=>{if(e.target===o&&!LOCK.includes(OV))closeOv()}}
 setInterval(()=>{const e=$('#aucT');if(!e||!R||!R.g||!R.g.auction)return;e.textContent=(Math.max(0,R.g.auction.left-(Date.now()-R.at))/1000).toFixed(1)+'s'},200);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if(!b.disabled)act(b.dataset.a,{i:+b.dataset.i});return}
  const o=e.target.closest('[data-open]');if(o)openTile(+o.dataset.open);
@@ -1160,22 +1176,22 @@ function renderExtras(g,you,mt){const me=g.players[you],a=g.auction,dbt=$('#debt
 
 function deed(i){const g=R.g,t=T[i],rules=g.rules,m=rules.rentMult,isp=t[1]==='p',col=tcol(i);
  const lum=(h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*((n>>8)&255)+.114*(n&255))/255})(/^#[0-9a-f]{6}$/i.test(col)?col:'#6b7280');
- const fg=lum>.55?'#111':'#fff',row=(a,b)=>`<div class="dd-row"><span>${a}</span><i></i><b>${b}</b></div>`;
+ const wo=g.own[i],fg=lum>.55?'#111':'#fff',row=(a,b,on)=>`<div class="dd-row${on&&wo&&!wo.m?' dd-now':''}"><span>${a}</span><i></i><b>${b}</b></div>`;
  let body='';
- if(isp){body=`<div class="dd-big">RENT $${rentRow(i,0,false)}</div>`+(rules.fullSetDouble?`<div class="dd-sm">Rent doubles with the full colour set</div>`:'')+'<div class="dd-sp"></div>'+[1,2,3,4].map(l=>row('With '+l+' house'+(l>1?'s':''),'$'+rentRow(i,l,true))).join('')+row('With HOTEL','$'+rentRow(i,5,true))+`<div class="dd-sp"></div><div class="dd-c">Mortgage value $${mval(i)}</div><div class="dd-c">Houses cost $${bcost(i)} each</div><div class="dd-c">Hotels cost $${bcost(i)} plus 4 houses</div>`}
+ if(isp){body=`<div class="dd-big">RENT $${rentRow(i,0,false)}</div>`+(rules.fullSetDouble?`<div class="dd-sm">Rent doubles with the full colour set</div>`:'')+'<div class="dd-sp"></div>'+[1,2,3,4].map(l=>row('With '+l+' house'+(l>1?'s':''),'$'+rentRow(i,l,true),wo&&wo.l===l)).join('')+row('With HOTEL','$'+rentRow(i,5,true),wo&&wo.l===5)+`<div class="dd-sp"></div><div class="dd-c">Mortgage value $${mval(i)}</div><div class="dd-c">Houses cost $${bcost(i)} each</div><div class="dd-c">Hotels cost $${bcost(i)} plus 4 houses</div>`}
  else if(t[1]==='t')body=[25,50,100,200].map((r,k)=>row('Rent with '+(k+1)+' station'+(k?'s':''),'$'+Math.max(1,Math.round(r*m)))).join('')+`<div class="dd-sp"></div><div class="dd-c">Mortgage value $${mval(i)}</div>`;
  else body=`<div class="dd-c">With 1 utility owned, rent is 4 times the dice.</div><div class="dd-c">With both, rent is 10 times the dice.</div><div class="dd-sp"></div><div class="dd-c">Mortgage value $${mval(i)}</div>`;
  return`<div class="deed"><div class="dd-in"><div class="dd-h" style="background:${col};color:${fg}"><small>${isp?'TITLE DEED':t[1]==='t'?'TRANSPORT':'UTILITY'}</small><b>${esc(t[0]).toUpperCase()}</b></div>${body}</div></div>`}
 function renderBuy(){const g=R.g,you=R.you,me=g.players[you],i=g.pending,t=T[i],short=me.cash<t[2];
- ovShow(`<div class="bw">${deed(i)}<div class="bq"><h2>${esc(t[0])}</h2><p>Nobody owns this yet. Buy it, or put it up for auction and everyone can bid.</p>
+ ovShow(`<div class="bw">${short?'':deed(i)}<div class="bq"><h2>${t[3]?`<span class="dot" style="background:${tcol(i)};width:14px;height:14px"></span> `:''}${esc(t[0])}</h2><p>Nobody owns this yet. Buy it, or put it up for auction and everyone can bid.</p>
  <table class="rt"><tr><td>Price</td><td>$${t[2]}</td></tr><tr><td>Your cash</td><td>$${me.cash}</td></tr></table>
  <div class="btns"><button data-a="buy" ${short?'disabled':''}>Buy for $${t[2]}</button><button class="alt" data-a="pass">Auction it</button></div>
- ${short?`<p>You need $${t[2]-me.cash} more to buy. Mortgage something below, or send it to auction.</p>`:''}</div></div>
- <details ${short?'open':''}><summary style="cursor:pointer;font-weight:600;margin-top:10px">Raise cash: your properties</summary>${propRows()}</details>`,'wide')}
+ ${short?`<p class="dockn"><b>You're $${t[2]-me.cash} short.</b> The board is still live: hover your properties to find them on the map, and use My Properties to mortgage or sell. Buy turns on once you have enough.</p>`:''}</div></div>
+ ${short?'':`<details><summary style="cursor:pointer;font-weight:600;margin-top:10px">Raise cash: your properties</summary>${propRows()}</details>`}`,short?'dock':'wide')}
 function renderJail(){const g=R.g,me=g.players[R.you],n=(me.jt||0)+1,short=me.cash<50;
  ovShow(`<div class="jl"><h2>You're in Risdon</h2><p style="opacity:.75;font-size:13px;margin:0 0 4px">Puggsy waves from cell 4. He's got a spare bunk.</p><p>Turn ${n} of 3 in Risdon. Roll doubles to get out and move that many spaces, or pay $50 to leave now (your turn then ends).${n>=3?' This is your last try. If you miss, you pay $50 and move anyway.':''}</p>
-  <div class="btns" style="justify-content:center"><button id="jr" class="jbtn">Roll for doubles</button><button id="jp" class="jbtn alt" ${short?'disabled':''}>Pay $50</button></div>${short?'<p>You need $50 to pay. Mortgage a property or sell houses below to raise cash.</p>':''}
-  <details ${short?'open':''}><summary style="cursor:pointer;font-weight:600;margin-top:10px">Raise cash: your properties</summary>${propRows()}</details></div>`);
+  <div class="btns" style="justify-content:center"><button id="jr" class="jbtn">Roll for doubles</button><button id="jp" class="jbtn alt" ${short?'disabled':''}>Pay $50</button></div>${short?'<p class="dockn">You need $50 to pay. Mortgage a property or sell houses in My Properties; the board stays visible.</p>':''}
+  ${short?'':`<details><summary style="cursor:pointer;font-weight:600;margin-top:10px">Raise cash: your properties</summary>${propRows()}</details>`}</div>`,short?'dock':undefined);
  $('#jr').onclick=()=>{$('#jr').disabled=true;act('jailRoll')};$('#jp').onclick=()=>{$('#jp').disabled=true;act('jailPay')}}
 function renderGSpec(){const g=R.g,gs=g.gs,ride=gs&&gs.n>0,bet=ride?gs.bet:(g.gd?g.gd.bet:100),p=g.players[g.cur];
  ovShow(gmbShell(bet,`<div class="gbar"><div class="glcd wide"><small>${nameChip(p)} is gambling</small><b>${ride?'ON THE LINE $'+gs.bet:'BET $'+bet}</b></div></div><p class="gnote">Watching live. Colour pays 2 to 1, suit pays 4 to 1.</p>`,gs,{lock:1}),'gam')}

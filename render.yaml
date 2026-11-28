@@ -6,3 +6,12 @@ services:
     buildCommand: echo "Nothing to build"
     startCommand: node server.js
     healthCheckPath: /healthz
+    # To keep saved games across redeploys, uncomment this (needs a paid plan, not "free"):
+    # plan: starter
+    # disk:
+    #   name: tassie-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # envVars:
+    #   - key: DATA_DIR
+    #     value: /var/data
