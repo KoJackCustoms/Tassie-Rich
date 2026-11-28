@@ -121,18 +121,21 @@ function auctionSettle(g,now){const a=g.auction;if(!a||(now||Date.now())<a.ends)
  else log(g,'Nobody bought '+T[a.tile][0]+'.');
  sweep(g);return true}
 /* ---- trades ---- */
-function validTrade(g,t,cash){const F=g.players[t.from],O=g.players[t.to];if(!F||!O||F.out||O.out||t.from===t.to)return false;
- if(!t.give.cash&&!t.get.cash&&!t.give.tiles.length&&!t.get.tiles.length)return false;
- const ok=(tiles,o)=>tiles.every(i=>g.own[i]&&g.own[i].o===o&&!(grp(i,g).some(k=>g.own[k]&&g.own[k].o===o&&g.own[k].l>0)));
- if(!ok(t.give.tiles,t.from)||!ok(t.get.tiles,t.to))return false;
- if(cash&&(F.cash<t.give.cash||O.cash<t.get.cash))return false;return true}
+function tradeWhy(g,t,cash){const F=g.players[t.from],O=g.players[t.to];if(!F||!O||F.out||O.out||t.from===t.to)return 'One of the players is no longer in the game.';
+ if(!t.give.cash&&!t.get.cash&&!t.give.tiles.length&&!t.get.tiles.length)return 'The offer is empty.';
+ const ok=(tiles,o)=>tiles.every(i=>g.own[i]&&g.own[i].o===o);
+ if(!ok(t.give.tiles,t.from)||!ok(t.get.tiles,t.to))return 'A property in this trade has changed hands.';
+ const hb=(tiles,o)=>tiles.some(i=>grp(i,g).some(k=>g.own[k]&&g.own[k].o===o&&g.own[k].l>0));
+ if(hb(t.give.tiles,t.from)||hb(t.get.tiles,t.to))return 'Sell the houses on those colours first.';
+ if(cash){if(t.give.cash>0&&F.cash<t.give.cash)return g.players[t.from].name+" doesn't have $"+t.give.cash+' any more.';if(t.get.cash>0&&O.cash<t.get.cash)return g.players[t.to].name+" doesn't have $"+t.get.cash+'.'}return null}
+function validTrade(g,t,cash){return !tradeWhy(g,t,cash)}
 function cleanSide(x){x=x||{};const c=Math.max(0,Math.min(1e6,Math.trunc(+x.cash)||0));
  const tl=[...new Set((Array.isArray(x.tiles)?x.tiles:[]).map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<T.length&&'ptu'.includes(T[i][1])))].slice(0,12);return{cash:c,tiles:tl}}
 function tradeOffer(g,from,to,give,get,now,counter,note){if(g.over)return 'Not now.';if(!g.rules.trading)return 'Trading is switched off.';
  const F=g.players[from],O=g.players[to];if(!F||!O||F.out||O.out||from===to)return 'Pick another player.';
  const t={id:++g.tid,from,to,give:cleanSide(give),get:cleanSide(get),at:now||Date.now(),note:String(note||'').replace(/[<>&"'`]/g,'').trim().slice(0,80)};
- if(!validTrade(g,t,false))return "That offer isn't valid. Sell houses on those colours first.";
- if(F.cash<t.give.cash)return "You don't have that much cash.";
+ {const why=tradeWhy(g,t,false);if(why)return why}
+ if(t.give.cash>0&&F.cash<t.give.cash)return "You don't have that much cash.";
  if(g.trades.filter(x=>x.from===from).length>=3)return 'You already have 3 open offers.';
  const orig=counter?g.trades.find(x=>x.id===+counter&&x.to===from&&x.from===to):null;
  if(orig){g.trades=g.trades.filter(x=>x!==orig);tst(g,orig,'countered')}
@@ -140,7 +143,7 @@ function tradeOffer(g,from,to,give,get,now,counter,note){if(g.over)return 'Not n
  const ks=Object.keys(g.th);if(ks.length>60)delete g.th[ks[0]];
  log(g,orig?F.name+' counters '+O.name+"'s offer with a new [[T"+t.id+"]]":F.name+' offers '+O.name+' a [[T'+t.id+']]');return null}
 function tradeAccept(g,pi,id){const t=g.trades.find(x=>x.id===+id);if(!t||t.to!==pi)return 'That offer is gone.';
- if(!validTrade(g,t,true))return "That trade can't go ahead any more.";
+ {const why=tradeWhy(g,t,true);if(why)return why}
  const F=g.players[t.from],O=g.players[t.to];F.cash+=t.get.cash-t.give.cash;O.cash+=t.give.cash-t.get.cash;
  t.give.tiles.forEach(i=>{g.own[i].o=t.to});t.get.tiles.forEach(i=>{g.own[i].o=t.from});
  g.trades=g.trades.filter(x=>x!==t);tst(g,t,'accepted');
@@ -227,7 +230,7 @@ function skipGamble(g,pi){if(g.over||g.cur!==pi||g.phase!=='gamble')return 'Not 
 function doCasino(g,p,ev){const ws=KN.map(k=>1/k[1]),tot=ws.reduce((a,b)=>a+b);let r=Math.random()*tot,w=0;while((r-=ws[w])>0&&w<KN.length-1)w++;const k=KN[w];
  ev.push({t:'case',p:g.players.indexOf(p),kind:'casino',title:'Launceston Casino',win:{n:k[0],v:k[1],c:'#e4ae39',rn:'Rare Special'}});p.cash+=k[1];log(g,p.name+' sells '+k[0]+' for $'+k[1])}
 function doBox(g,p,ev,auto,d){const t=tcPick(),e=t.e,eff=tcEff(e);
- ev.push({t:'case',p:g.players.indexOf(p),kind:'box',title:'Mystery Box',win:{n:t.n,c:t.c,rn:t.rn,eff,good:tcGood(e)}});
+ ev.push({t:'case',p:g.players.indexOf(p),kind:'box',title:'Mystery Box',win:{n:t.n,c:t.c,rn:t.rn,eff,good:tcGood(e),ef:e}});
  log(g,p.name+' opens a '+t.rn+' treasure: '+t.n+' ('+eff+')');
  if(e.c>0)p.cash+=e.c;else if(e.c<0)pay(g,p,null,-e.c);
  else if(e.each)g.players.forEach(o=>{if(o!==p&&!o.out&&!p.out){if(e.each>0)pay(g,o,p,e.each);else pay(g,p,o,-e.each)}});
