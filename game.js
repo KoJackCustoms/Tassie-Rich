@@ -33,9 +33,10 @@ BC.tl=50;BC.cg=150;
  const f=p=>{let lo=pts[0],hi=pts[pts.length-1];for(const q of pts)if(q[0]<=p)lo=q;for(const q of pts)if(q[0]>=p){hi=q;break}
   if(lo[0]===hi[0])return lo[1].slice();const t=(p-lo[0])/(hi[0]-lo[0]);return lo[1].map((v,k)=>{const x=v+(hi[1][k]-v)*t;return k?Math.round(x/5)*5:Math.round(x)})};
  [40,42,45,46,47,48,49,50,51,52].forEach(i=>{RT[i]=f(T[i][2])})}
-const LOOP={std:Array.from({length:40},(_,i)=>i),big:[0,1,4,3,2,40,5,48,51,7,52,49,10, 11,13,12,42,14,15,16,17,18,43,19,20, 21,22,23,44,24,25,50,45,28,27,29,30, 31,32,33,46,34,35,37,36,47,38,39]};
+const LOOP={std:Array.from({length:40},(_,i)=>i),big:[0,1,4,3,2,40,5,48,51,7,52,49,10, 11,13,12,42,14,15,16,17,18,43,19,20, 21,22,23,44,24,25,50,45,28,27,29,30, 31,32,33,46,34,35,37,36,47,38,39],
+ quick:[0,1,7,3,5,6, 10,9,11,12,14,4, 20,16,17,19,15,21, 30,24,22,37,38,39]};
 const LIDX={},NXT={};for(const m in LOOP){LIDX[m]={};NXT[m]={};LOOP[m].forEach((t,k)=>{LIDX[m][t]=k;NXT[m][t]=LOOP[m][(k+1)%LOOP[m].length]})}
-const mapOf=g=>(g&&g.rules&&g.rules.map==='big')?'big':'std';
+const mapOf=g=>{const m=g&&g.rules&&g.rules.map;return m==='big'||m==='quick'?m:'std'};
 const nxt=(g,p)=>NXT[mapOf(g)][p];
 const prv=(g,p,n)=>{const L=LOOP[mapOf(g)],k=LIDX[mapOf(g)][p];return L[((k-n)%L.length+L.length)%L.length]};
 const onMap=(g,i)=>LIDX[mapOf(g)][i]!==undefined;
@@ -43,12 +44,12 @@ const setTiles=(g,grp)=>T.map((t,i)=>i).filter(i=>T[i][3]===grp&&onMap(g,i));
 
 const COLORS=['#7c3aed','#e11d48','#0ea5e9','#65a30d','#f59e0b','#db2777','#14b8a6','#ea580c','#475569','#92400e'];
 const BOT_NAMES=['Thylacine','Wombat','Quoll','Pademelon','Echidna','Bettong'];
-const DEFAULT_RULES={startCash:1500,goSalary:200,maxPlayers:4,rentMult:1,fullSetDouble:true,casino:true,pokies:true,auctions:true,trading:true,map:'std'};
+const DEFAULT_RULES={startCash:1500,goSalary:200,maxPlayers:4,rentMult:1,fullSetDouble:true,casino:true,pokies:true,auctions:true,trading:true,map:'std',turnLimit:0};
 const rnd=n=>Math.floor(Math.random()*n);
 const pk=(v,a,d)=>a.includes(v)?v:d;
 function cleanRules(r){r=r||{};return{
- startCash:pk(+r.startCash,[1000,1500,2000,3000],1500),goSalary:pk(+r.goSalary,[100,200,300,500],200),
- map:pk(r.map,['std','big'],'std'),maxPlayers:pk(+r.maxPlayers,[2,3,4,5,6,7,8],4),rentMult:pk(+r.rentMult,[0.5,1,1.5,2],1),
+ startCash:pk(+r.startCash,[1000,1500,2000,3000],1500),goSalary:pk(+r.goSalary,[100,150,200,300,500],200),
+ map:pk(r.map,['std','big','quick'],'std'),maxPlayers:r.map==='quick'?2:pk(+r.maxPlayers,[2,3,4,5,6,7,8],4),turnLimit:pk(+r.turnLimit,[0,20,30,40,50],0),rentMult:pk(+r.rentMult,[0.5,1,1.5,2],1),
  fullSetDouble:r.fullSetDouble!==false,casino:r.casino!==false,pokies:r.pokies!==false,auctions:r.auctions!==false,trading:r.trading!==false}}
 function newGame(list,rules){return{rules,players:list.map(p=>({name:p.name,color:p.color,bot:p.bot,cash:rules.startCash,pos:0,jail:0,out:false})),
  own:{},trades:[],th:{},tid:0,auction:null,soft:false,gamble:false,spin:false,gs:null,cur:0,dice:[0,0],phase:'roll',pending:null,log:['Roll the dice to start.'],over:false,winner:null}}
@@ -164,7 +165,11 @@ function botTradeReply(g,t){const B=g.players[t.to];if(!B||!B.bot)return null;
  return inn>=out*1.15&&B.cash-t.get.cash>=50?'accept':'decline'}
 function buy(g,p){const i=p.pos,t=T[i];if(!t||!'ptu'.includes(t[1])||g.own[i]||p.cash<t[2])return false;
  p.cash-=t[2];g.own[i]={o:g.players.indexOf(p),l:0};log(g,p.name+' buys '+t[0]+' ($'+t[2]+')');g.pending=null;return true}
-function endTurn(g){if(g.over)return;let n=0;do{g.cur=(g.cur+1)%g.players.length;n++}while(g.players[g.cur].out&&n<20);g.dbl=0;const q=g.players[g.cur];g.phase=q&&q.jail>0&&q.pos===10?'jail':'roll';g.pending=null;g.gamble=false;g.spin=false}
+function netWorth(g,i){const p=g.players[i];let v=p.cash;for(const k of Object.keys(g.own)){const w=g.own[k];if(w.o!==i)continue;const t=T[k];v+=w.m?Math.round(t[2]/2):t[2];if(t[1]==='p'&&w.l)v+=w.l*bcost(+k)}return v}
+function limitEnd(g){const L=g.rules.turnLimit;if(!L||g.over)return;const alive=g.players.filter(p=>!p.out).length;if((g.tn||0)<L*alive)return;
+ let best=-Infinity,bi=-1;g.players.forEach((p,i)=>{if(p.out)return;const v=netWorth(g,i);if(v>best){best=v;bi=i}});
+ if(bi<0)return;g.over=true;g.winner=g.players[bi].name;log(g,'Turn limit reached. '+g.winner+' wins with $'+best+' in cash and property.')}
+function endTurn(g){if(g.over)return;g.tn=(g.tn||0)+1;limitEnd(g);if(g.over)return;let n=0;do{g.cur=(g.cur+1)%g.players.length;n++}while(g.players[g.cur].out&&n<20);g.dbl=0;const q=g.players[g.cur];g.phase=q&&q.jail>0&&q.pos===10?'jail':'roll';g.pending=null;g.gamble=false;g.spin=false}
 function endOrAgain(g){const p=g.players[g.cur];if(g.dbl>0&&!p.jail&&!p.out&&!g.over){g.phase='roll';g.pending=null;return}endTurn(g)}
 const SLOT_PAY=[1000,50,100,200,300];
 function slotRoll(){const r=Math.random(),R=n=>1+rnd(4);let sym=-1,pay=0;
@@ -339,4 +344,4 @@ function doBuild(g,pi,i){const p=g.players[pi];i=+i;
  p.cash-=c;w.l++;log(g,p.name+' builds '+(w.l===5?'a hotel':'a house')+' on '+T[i][0]+' (-$'+c+')');sweep(g);return null}
 function doSpin(g,pi,ev){if(g.over||g.cur!==pi||g.phase!=='spin')return 'Not now.';g.spin=false;g.phase='act';doSlot(g,g.players[pi],ev);return null}
 function animMs(ev){let m=0;for(const e of ev){m+=e.t==='roll'?1500:e.t==='move'?e.n*120+300:e.t==='warp'?500:e.t==='jail'?900:e.t==='card'?3200:e.t==='case'?8800:e.t==='slot'?5200:e.t==='breath'?9000:e.t==='visit'?3300:e.t==='gamble'?4200:0}return m}
-module.exports={autoSettle,doJailRoll,doJailPay,endOrAgain,doSpin,dev,CARDS,T,KN,COLORS,BOT_NAMES,DEFAULT_RULES,cleanRules,newGame,rent,doRoll,doBuild,buy,endTurn,animMs,log,bcost,doGamble,skipGamble,doMortgage,doUnmortgage,doSellHouse,doSettle,doBankrupt,startAuction,declineBuy,auctionBid,botAuction,auctionSettle,tradeOffer,tradeAccept,tradeDecline,botTradeReply,autoPlay,liquidate,RIDE_MAX,mval,umcost};
+module.exports={netWorth,autoSettle,doJailRoll,doJailPay,endOrAgain,doSpin,dev,CARDS,T,KN,COLORS,BOT_NAMES,DEFAULT_RULES,cleanRules,newGame,rent,doRoll,doBuild,buy,endTurn,animMs,log,bcost,doGamble,skipGamble,doMortgage,doUnmortgage,doSellHouse,doSettle,doBankrupt,startAuction,declineBuy,auctionBid,botAuction,auctionSettle,tradeOffer,tradeAccept,tradeDecline,botTradeReply,autoPlay,liquidate,RIDE_MAX,mval,umcost};

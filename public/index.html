@@ -422,8 +422,7 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
 .bwrap{position:relative;padding:9px;flex:none}
 #obars{position:absolute;inset:0;pointer-events:none}
 .ob0{position:absolute;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.5);transition:opacity .15s,transform .15s}
-.ob0.mg{opacity:.5;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.75) 0 2px,transparent 2px 5px)}
-#obars.dimo .ob0{opacity:.15}#obars.dimo .ob0.hl{opacity:1;transform:scale(1.18)}
+#obars.dimo .ob0{opacity:.4}#obars.dimo .ob0.hl{opacity:1;transform:scale(1.18)}
 .logp{width:min(96vw,270px)}.logp .log{max-height:none;border-top:0;padding-top:0}
 @media(min-width:1180px){.board{--s:min(calc(100vw - 720px),calc(92vh - 18px))}.logp{position:sticky;top:10px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}.logp .log{overflow:auto;flex:1;min-height:200px}}
 .mp{max-height:calc(100vh - 330px);min-height:240px;padding:0 6px}
@@ -452,7 +451,7 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
 .t.th{position:relative;z-index:8;outline:.28em solid #fff;outline-offset:-.28em;box-shadow:0 0 1.4em .5em var(--accent),inset 0 0 1.4em var(--accent)!important;animation:thp .55s ease-in-out infinite alternate}
 @keyframes thp{to{box-shadow:0 0 2.4em .9em var(--accent),inset 0 0 2.2em var(--accent)}}
 #board.dimt .t:not(.th){opacity:.4;transition:opacity .15s}
-#obars.dimt .ob0{opacity:.15}#obars.dimt .ob0.th{opacity:1;transform:scale(1.35);box-shadow:0 0 .8em 3px var(--accent),0 0 0 1px #000}
+#obars.dimt .ob0{opacity:.4}#obars.dimt .ob0.th{opacity:1;transform:scale(1.35);box-shadow:0 0 .8em 3px var(--accent),0 0 0 1px #000}
 .mpr:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .t .k.hpp{position:relative;z-index:12;animation:tkhov2 .6s ease-in-out infinite alternate;box-shadow:0 0 0 .16em #fff,0 0 .9em .35em var(--hlc),0 0 2.4em .9em var(--hlc)!important}
 .t .k.hpp::before,.t .k.hpp::after{content:"";position:absolute;inset:-.1em;border:.22em solid var(--hlc);border-radius:50%;opacity:0;animation:tkping 1.3s ease-out infinite;pointer-events:none}
@@ -485,7 +484,7 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
 .wsl{animation:wsl .3s linear infinite alternate}@keyframes wsl{from{opacity:.2}to{opacity:1}}
 
 /* v5 */
-.ob0.mg{opacity:1!important;background-image:radial-gradient(circle,rgba(0,0,0,.7) 0 1.5px,transparent 1.8px)!important}
+.ob0.mg{background-image:radial-gradient(circle,rgba(0,0,0,.7) 0 1.5px,transparent 1.8px)!important}
 #ovl .bd{position:static;display:inline-flex;inset:auto;font-size:11px;vertical-align:middle;margin-left:6px}
 .dd-row.dd-now{background:#ffe08a;font-weight:800;margin:0 -4px;padding:0 4px}
 .pkb:disabled{opacity:.28;cursor:not-allowed}.pkb:disabled .k{filter:grayscale(1)}
@@ -499,6 +498,7 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
 .bq p b{font-weight:800}
 .bq h2{color:var(--ink)!important;font-size:21px!important;letter-spacing:.01em}
 .bq .rt td{font:600 14px system-ui;letter-spacing:normal;color:var(--ink)!important}
+.rnd{display:inline-block;margin-left:8px;font:700 11px system-ui;letter-spacing:.08em;text-transform:uppercase;background:var(--accent);color:var(--onaccent,#111);border-radius:999px;padding:1px 8px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -522,6 +522,7 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
  <label for="rl-go">Cash for passing Start</label><select id="rl-go"></select>
  <label for="rl-max">Max players</label><select id="rl-max"></select>
  <label for="rl-rent">Rent</label><select id="rl-rent"></select>
+ <label for="rl-lim">Turn limit</label><select id="rl-lim"></select>
  <label class="chk"><input type="checkbox" id="rl-dbl"> Double rent on a full colour set</label>
  <label class="chk"><input type="checkbox" id="rl-cas"> Launceston Casino card gamble</label>
  <label class="chk"><input type="checkbox" id="rl-pok"> Pokies spin on Start</label>
@@ -685,9 +686,10 @@ BC.tl=50;BC.cg=150;
  const f=p=>{let lo=pts[0],hi=pts[pts.length-1];for(const q of pts)if(q[0]<=p)lo=q;for(const q of pts)if(q[0]>=p){hi=q;break}
   if(lo[0]===hi[0])return lo[1].slice();const t=(p-lo[0])/(hi[0]-lo[0]);return lo[1].map((v,k)=>{const x=v+(hi[1][k]-v)*t;return k?Math.round(x/5)*5:Math.round(x)})};
  [40,42,45,46,47,48,49,50,51,52].forEach(i=>{RT[i]=f(T[i][2])})}
-const LOOP={std:Array.from({length:40},(_,i)=>i),big:[0,1,4,3,2,40,5,48,51,7,52,49,10, 11,13,12,42,14,15,16,17,18,43,19,20, 21,22,23,44,24,25,50,45,28,27,29,30, 31,32,33,46,34,35,37,36,47,38,39]};
+const LOOP={std:Array.from({length:40},(_,i)=>i),big:[0,1,4,3,2,40,5,48,51,7,52,49,10, 11,13,12,42,14,15,16,17,18,43,19,20, 21,22,23,44,24,25,50,45,28,27,29,30, 31,32,33,46,34,35,37,36,47,38,39],
+ quick:[0,1,7,3,5,6, 10,9,11,12,14,4, 20,16,17,19,15,21, 30,24,22,37,38,39]};
 const LIDX={},NXT={};for(const m in LOOP){LIDX[m]={};NXT[m]={};LOOP[m].forEach((t,k)=>{LIDX[m][t]=k;NXT[m][t]=LOOP[m][(k+1)%LOOP[m].length]})}
-const mapOf=g=>(g&&g.rules&&g.rules.map==='big')?'big':'std';
+const mapOf=g=>{const m=g&&g.rules&&g.rules.map;return m==='big'||m==='quick'?m:'std'};
 const nxt=(g,p)=>NXT[mapOf(g)][p];
 const prv=(g,p,n)=>{const L=LOOP[mapOf(g)],k=LIDX[mapOf(g)][p];return L[((k-n)%L.length+L.length)%L.length]};
 const onMap=(g,i)=>LIDX[mapOf(g)][i]!==undefined;
@@ -829,16 +831,16 @@ const shut=()=>{$('#modal').style.display='none'};
 /* ---------- menu, name, rules ---------- */
 function fillOpts(id,l){$('#'+id).innerHTML=l.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}
 fillOpts('rl-cash',[[1000,'$1,000'],[1500,'$1,500'],[2000,'$2,000'],[3000,'$3,000']]);
-fillOpts('rl-go',[[100,'$100'],[200,'$200'],[300,'$300'],[500,'$500']]);
+fillOpts('rl-go',[[100,'$100'],[150,'$150'],[200,'$200'],[300,'$300'],[500,'$500']]);fillOpts('rl-lim',[[0,'No limit'],[20,'20 turns each'],[30,'30 turns each'],[40,'40 turns each'],[50,'50 turns each']]);
 let RMAP='std';
 function miniMap(n){const S=n+1,cs=100/S,pal=['#7a4e2d','#6fc0d6','#d86fa0','#e8883a','#c63d2f','#e6c032','#3d9160','#2c5cb0'];let h='';for(let k=0;k<4*(S-1);k++){const side=Math.floor(k/(S-1)),j=k%(S-1);const [x,y]=side===0?[j,0]:side===1?[S-1,j]:side===2?[S-1-j,S-1]:[0,S-1-j];h+=`<rect x="${x*cs+.6}" y="${y*cs+.6}" width="${cs-1.2}" height="${cs-1.2}" fill="${j===0?'#222':pal[(k*3)%8]}"/>`}return `<svg viewBox="0 0 100 100" width="64" height="64"><rect width="100" height="100" fill="#000"/>${h}</svg>`}
-function fillMax(){const v=+$('#rl-max').value;fillOpts('rl-max',[2,3,4,5,6,7,8].map(n=>[n,n+' players']));$('#rl-max').value=v>=2&&v<=8?v:4}
-function renderMapPick(){$('#rl-map').innerHTML=[['std','Standard Map','40 tiles · recommended for 2–4 players',10],['big','Large Map','48 tiles · for 3–6 players',12]].map(m=>`<button type="button" class="mapc${RMAP===m[0]?' on':''}" data-m="${m[0]}" aria-pressed="${RMAP===m[0]}">${miniMap(m[3])}<span><b>${m[1]}</b><small>${m[2]}</small></span></button>`).join('');
- document.querySelectorAll('#rl-map [data-m]').forEach(b=>b.onclick=()=>{RMAP=b.dataset.m;renderMapPick()})}
+function fillMax(){const v=+$('#rl-max').value,q=RMAP==='quick';fillOpts('rl-max',(q?[2]:[2,3,4,5,6,7,8]).map(n=>[n,n+' players']));$('#rl-max').value=q?2:(v>=2&&v<=8?v:4)}
+function renderMapPick(){$('#rl-map').innerHTML=[['std','Standard Map','40 tiles · recommended for 2–4 players',10],['big','Large Map','48 tiles · for 3–6 players',12],['quick','Quick Duel','24 tiles · fast 2-player game',5]].map(m=>`<button type="button" class="mapc${RMAP===m[0]?' on':''}" data-m="${m[0]}" aria-pressed="${RMAP===m[0]}">${miniMap(m[3])}<span><b>${m[1]}</b><small>${m[2]}</small></span></button>`).join('');
+ document.querySelectorAll('#rl-map [data-m]').forEach(b=>b.onclick=()=>{const was=RMAP;RMAP=b.dataset.m;fillMax();if(RMAP==='quick'&&was!=='quick'){$('#rl-cash').value=1000;$('#rl-go').value=150;$('#rl-rent').value=1.5;$('#rl-lim').value=30}else if(was==='quick'&&RMAP!=='quick'){$('#rl-cash').value=1500;$('#rl-go').value=200;$('#rl-rent').value=1;$('#rl-lim').value=0}renderMapPick()})}
 fillOpts('rl-max',[2,3,4,5,6,7,8].map(n=>[n,n+' players']));$('#rl-max').value=4;
 fillOpts('rl-rent',[[0.5,'Half (×0.5)'],[1,'Normal (×1)'],[1.5,'High (×1.5)'],[2,'Double (×2)']]);
-function setRules(r){RMAP=r.map==='big'?'big':'std';fillMax();renderMapPick();$('#rl-cash').value=r.startCash;$('#rl-go').value=r.goSalary;$('#rl-max').value=r.maxPlayers;$('#rl-rent').value=r.rentMult;$('#rl-dbl').checked=r.fullSetDouble;$('#rl-cas').checked=r.casino;$('#rl-pok').checked=r.pokies;$('#rl-auc').checked=r.auctions!==false;$('#rl-trd').checked=r.trading!==false}
-const getRules=()=>({startCash:+$('#rl-cash').value,goSalary:+$('#rl-go').value,maxPlayers:+$('#rl-max').value,rentMult:+$('#rl-rent').value,fullSetDouble:$('#rl-dbl').checked,casino:$('#rl-cas').checked,pokies:$('#rl-pok').checked,auctions:$('#rl-auc').checked,trading:$('#rl-trd').checked,map:RMAP});
+function setRules(r){RMAP=r.map==='big'||r.map==='quick'?r.map:'std';fillMax();$('#rl-lim').value=r.turnLimit||0;renderMapPick();$('#rl-cash').value=r.startCash;$('#rl-go').value=r.goSalary;$('#rl-max').value=r.maxPlayers;$('#rl-rent').value=r.rentMult;$('#rl-dbl').checked=r.fullSetDouble;$('#rl-cas').checked=r.casino;$('#rl-pok').checked=r.pokies;$('#rl-auc').checked=r.auctions!==false;$('#rl-trd').checked=r.trading!==false}
+const getRules=()=>({startCash:+$('#rl-cash').value,goSalary:+$('#rl-go').value,maxPlayers:+$('#rl-max').value,rentMult:+$('#rl-rent').value,fullSetDouble:$('#rl-dbl').checked,casino:$('#rl-cas').checked,pokies:$('#rl-pok').checked,auctions:$('#rl-auc').checked,trading:$('#rl-trd').checked,turnLimit:+$('#rl-lim').value,map:RMAP});
 function goName(m){mode=m;$('#nm-title').textContent=m==='host'?'Host a game':'Join a game';$('#codeRow').hidden=m==='host';$('#nm-err').textContent='';$('#name').value=ld('tr_name')||'';show('name');$('#name').focus()}
 $('#btnHost').onclick=()=>goName('host');$('#btnJoin').onclick=()=>goName('join');
 $('#nameBack').onclick=()=>{history.replaceState(null,'','/');show('menu')};
@@ -893,7 +895,7 @@ function renderLobby(){const L=R.lobby,host=R.you===R.host,r=R.rules;
  $('#lb-code').textContent=R.code;$('#lb-link').value=/^https?:/.test(location.origin)?location.origin+'/?room='+R.code:'Invite links work once deployed. Code: '+R.code;
  $('#lb-count').textContent=L.length+' of '+r.maxPlayers+' players';
  $('#lb-list').innerHTML=L.map((p,i)=>`<div class="lp">${pk(p)}<span class="nm">${nameChip(p)}${i===R.you?' (you)':''}</span><span class="tag">${i===R.host?'Host':p.bot?'Bot':p.connected?'':'Away'}</span>${host&&p.bot?`<button class="alt sm" data-rm="${i}" aria-label="Remove ${esc(p.name)}">Remove</button>`:''}</div>`).join('');
- {const rr=(k,v)=>`<div class="rr"><span>${k}:</span><b>${v}</b></div>`,oo=x=>x?'On':'Off';$('#lb-rules').innerHTML=`<div class="rh">Rules:</div>`+rr('Map',r.map==='big'?'Large (48 tiles)':'Standard (40 tiles)')+rr('Start Cash','$'+r.startCash)+rr('Pass Start','$'+r.goSalary)+rr('Rent','×'+r.rentMult)+rr('Full-set double rent',oo(r.fullSetDouble))+rr('Launceston Casino',oo(r.casino))+rr('Pokies on Start',oo(r.pokies))+rr('Auctions',oo(r.auctions))+rr('Trading',oo(r.trading))}
+ {const rr=(k,v)=>`<div class="rr"><span>${k}:</span><b>${v}</b></div>`,oo=x=>x?'On':'Off';$('#lb-rules').innerHTML=`<div class="rh">Rules:</div>`+rr('Map',r.map==='big'?'Large (48 tiles)':r.map==='quick'?'Quick Duel (24 tiles)':'Standard (40 tiles)')+(r.turnLimit?rr('Turn limit',r.turnLimit+' turns each'):'')+rr('Start Cash','$'+r.startCash)+rr('Pass Start','$'+r.goSalary)+rr('Rent','×'+r.rentMult)+rr('Full-set double rent',oo(r.fullSetDouble))+rr('Launceston Casino',oo(r.casino))+rr('Pokies on Start',oo(r.pokies))+rr('Auctions',oo(r.auctions))+rr('Trading',oo(r.trading))}
  lookUI();$('#lb-host').hidden=!host;$('#lb-wait').hidden=host;
  $('#lb-add').disabled=L.length>=r.maxPlayers;$('#lb-start').disabled=L.length<2;
  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>act('removeBot',{idx:+b.dataset.rm}))}
@@ -1044,11 +1046,12 @@ const CSVG=`<svg class="cv" viewBox="0 0 100 72" preserveAspectRatio="none" aria
 let HL=null;
 let TH=null;function setTH(i){TH=i;document.querySelectorAll('#board .t').forEach(t=>t.classList.toggle('th',i!=null&&+t.dataset.i===i));$('#board').classList.toggle('dimt',i!=null);document.querySelectorAll('#obars .ob0').forEach(b=>b.classList.toggle('th',i!=null&&+b.dataset.i===i));$('#obars').classList.toggle('dimt',i!=null)}
 function layoutBars(){const g=R&&R.g,W=$('#bwrap'),O=$('#obars'),B=$('#board');if(!g||!W||!O||!B)return;
- const wr=W.getBoundingClientRect(),br=B.getBoundingClientRect(),mp=mapOf(g),n=LOOP[mp].length/4+1,TH=5,GP=2;let h='';
+ if(HL!=null&&!$('#pl').matches(':hover'))setHL(null);if(TH!=null&&!$('#myprops').matches(':hover')&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches))setTH(null);
+ const wr=W.getBoundingClientRect(),br=B.getBoundingClientRect(),mp=mapOf(g),n=LOOP[mp].length/4+1,BT=5,GP=2;let h='';
  B.querySelectorAll('.t[data-o]').forEach(t=>{const i=+t.dataset.i,w=g.own[i];if(!w)return;const [r,c]=bpos(i,mp),tr=t.getBoundingClientRect(),col=g.players[w.o]?g.players[w.o].color:'#888';
   const x=tr.left-wr.left,y=tr.top-wr.top,tw=tr.width,th=tr.height;let pos=null;
-  if(r===1)pos=[x+tw*.08,br.top-wr.top-GP-TH,tw*.84,TH];else if(r===n)pos=[x+tw*.08,br.bottom-wr.top+GP,tw*.84,TH];
-  else if(c===1)pos=[br.left-wr.left-GP-TH,y+th*.08,TH,th*.84];else if(c===n)pos=[br.right-wr.left+GP,y+th*.08,TH,th*.84];
+  if(r===1)pos=[x+tw*.08,br.top-wr.top-GP-BT,tw*.84,BT];else if(r===n)pos=[x+tw*.08,br.bottom-wr.top+GP,tw*.84,BT];
+  else if(c===1)pos=[br.left-wr.left-GP-BT,y+th*.08,BT,th*.84];else if(c===n)pos=[br.right-wr.left+GP,y+th*.08,BT,th*.84];
   if(!pos)return;h+=`<i class="ob0${w.m?' mg':''}${HL===w.o?' hl':''}${TH===i?' th':''}" data-i="${i}" data-o="${w.o}" title="${esc(g.players[w.o].name)} owns ${esc(T[i][0])}${w.m?' (mortgaged)':''}" style="left:${pos[0]}px;top:${pos[1]}px;width:${pos[2]}px;height:${pos[3]}px;background-color:${col}"></i>`});
  O.innerHTML=h;O.classList.toggle('dimo',HL!=null);O.classList.toggle('dimt',TH!=null)}
 try{new ResizeObserver(()=>{if(R&&R.g)layoutBars()}).observe(document.getElementById('board'))}catch(e){}
@@ -1073,7 +1076,7 @@ function render(){if(!R||!R.g)return;const g=R.g,you=R.you,B=$('#board'),me=g.pl
 $('#pl').onmouseover=e=>{const row=e.target.closest('.pl');if(row)setHL([...row.parentNode.children].indexOf(row))};$('#pl').onmouseleave=()=>setHL(null);
  $('#pl').innerHTML=g.players.map((p,i)=>`<div class="pl${i===g.cur&&!g.over?' on':''}${p.out?' out':''}">${pk(p)}<span class="nm">${nameChip(p)}${i===you?' (you)':''}${p.bot?' · bot':!p.connected?' · away':''}</span><b>$${p.cash}</b></div>`).join('');
  const mt=g.cur===you&&!g.over&&!V,ba=!g.auction;
- $('#turn').innerHTML=g.over?(g.winner?nameChip(g.players.find(p=>p.name===g.winner)||{name:g.winner,color:'#888'})+' wins!':'Game over'):(g.cur===you?'Your turn':nameChip(g.players[g.cur])+"'s turn");
+ $('#turn').innerHTML=(g.over?(g.winner?nameChip(g.players.find(p=>p.name===g.winner)||{name:g.winner,color:'#888'})+' wins!':'Game over'):(g.cur===you?'Your turn':nameChip(g.players[g.cur])+"'s turn"))+(g.rules.turnLimit&&!g.over?` <small class="rnd">Round ${Math.min(g.rules.turnLimit,Math.floor((g.tn||0)/Math.max(1,g.players.filter(p=>!p.out).length))+1)} of ${g.rules.turnLimit}</small>`:'');
  const jl=me&&me.jail&&me.pos!==10,ag=g.phase==='act'&&g.dbl>0&&!(me&&me.jail);
  const DIE='<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#fff" stroke="#0a3d1c" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="#0a3d1c"/><circle cx="16" cy="8" r="2" fill="#0a3d1c"/><circle cx="12" cy="12" r="2" fill="#0a3d1c"/><circle cx="8" cy="16" r="2" fill="#0a3d1c"/><circle cx="16" cy="16" r="2" fill="#0a3d1c"/></svg>';
  $('#btns').innerHTML=g.over?(you===R.host?'<button id="again">Back to lobby</button>':'<span class="tag">Waiting for the host.</span>'):
