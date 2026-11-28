@@ -48,7 +48,7 @@ const rnd=n=>Math.floor(Math.random()*n);
 const pk=(v,a,d)=>a.includes(v)?v:d;
 function cleanRules(r){r=r||{};return{
  startCash:pk(+r.startCash,[1000,1500,2000,3000],1500),goSalary:pk(+r.goSalary,[100,200,300,500],200),
- map:pk(r.map,['std','big'],'std'),maxPlayers:Math.min(pk(+r.maxPlayers,[2,3,4,5,6],4),r.map==='big'?6:4),rentMult:pk(+r.rentMult,[0.5,1,1.5,2],1),
+ map:pk(r.map,['std','big'],'std'),maxPlayers:pk(+r.maxPlayers,[2,3,4,5,6,7,8],4),rentMult:pk(+r.rentMult,[0.5,1,1.5,2],1),
  fullSetDouble:r.fullSetDouble!==false,casino:r.casino!==false,pokies:r.pokies!==false,auctions:r.auctions!==false,trading:r.trading!==false}}
 function newGame(list,rules){return{rules,players:list.map(p=>({name:p.name,color:p.color,bot:p.bot,cash:rules.startCash,pos:0,jail:0,out:false})),
  own:{},trades:[],th:{},tid:0,auction:null,soft:false,gamble:false,spin:false,gs:null,cur:0,dice:[0,0],phase:'roll',pending:null,log:['Roll the dice to start.'],over:false,winner:null}}
@@ -128,15 +128,15 @@ function validTrade(g,t,cash){const F=g.players[t.from],O=g.players[t.to];if(!F|
  if(cash&&(F.cash<t.give.cash||O.cash<t.get.cash))return false;return true}
 function cleanSide(x){x=x||{};const c=Math.max(0,Math.min(1e6,Math.trunc(+x.cash)||0));
  const tl=[...new Set((Array.isArray(x.tiles)?x.tiles:[]).map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<T.length&&'ptu'.includes(T[i][1])))].slice(0,12);return{cash:c,tiles:tl}}
-function tradeOffer(g,from,to,give,get,now,counter){if(g.over)return 'Not now.';if(!g.rules.trading)return 'Trading is switched off.';
+function tradeOffer(g,from,to,give,get,now,counter,note){if(g.over)return 'Not now.';if(!g.rules.trading)return 'Trading is switched off.';
  const F=g.players[from],O=g.players[to];if(!F||!O||F.out||O.out||from===to)return 'Pick another player.';
- const t={id:++g.tid,from,to,give:cleanSide(give),get:cleanSide(get),at:now||Date.now()};
+ const t={id:++g.tid,from,to,give:cleanSide(give),get:cleanSide(get),at:now||Date.now(),note:String(note||'').replace(/[<>&"'`]/g,'').trim().slice(0,80)};
  if(!validTrade(g,t,false))return "That offer isn't valid. Sell houses on those colours first.";
  if(F.cash<t.give.cash)return "You don't have that much cash.";
  if(g.trades.filter(x=>x.from===from).length>=3)return 'You already have 3 open offers.';
  const orig=counter?g.trades.find(x=>x.id===+counter&&x.to===from&&x.from===to):null;
  if(orig){g.trades=g.trades.filter(x=>x!==orig);tst(g,orig,'countered')}
- g.trades.push(t);g.th=g.th||{};g.th[t.id]={id:t.id,from,to,give:t.give,get:t.get,st:'open',re:orig?orig.id:0,fn:F.name,tn:O.name,fc:F.color,tc:O.color};
+ g.trades.push(t);g.th=g.th||{};g.th[t.id]={id:t.id,from,to,give:t.give,get:t.get,st:'open',re:orig?orig.id:0,fn:F.name,tn:O.name,fc:F.color,tc:O.color,note:t.note};
  const ks=Object.keys(g.th);if(ks.length>60)delete g.th[ks[0]];
  log(g,orig?F.name+' counters '+O.name+"'s offer with a new [[T"+t.id+"]]":F.name+' offers '+O.name+' a [[T'+t.id+']]');return null}
 function tradeAccept(g,pi,id){const t=g.trades.find(x=>x.id===+id);if(!t||t.to!==pi)return 'That offer is gone.';
@@ -160,7 +160,8 @@ function botTradeReply(g,t){const B=g.players[t.to];if(!B||!B.bot)return null;
  return inn>=out*1.15&&B.cash-t.get.cash>=50?'accept':'decline'}
 function buy(g,p){const i=p.pos,t=T[i];if(!t||!'ptu'.includes(t[1])||g.own[i]||p.cash<t[2])return false;
  p.cash-=t[2];g.own[i]={o:g.players.indexOf(p),l:0};log(g,p.name+' buys '+t[0]+' ($'+t[2]+')');g.pending=null;return true}
-function endTurn(g){if(g.over)return;let n=0;do{g.cur=(g.cur+1)%g.players.length;n++}while(g.players[g.cur].out&&n<20);g.phase='roll';g.pending=null;g.gamble=false;g.spin=false}
+function endTurn(g){if(g.over)return;let n=0;do{g.cur=(g.cur+1)%g.players.length;n++}while(g.players[g.cur].out&&n<20);g.dbl=0;const q=g.players[g.cur];g.phase=q&&q.jail>0&&q.pos===10?'jail':'roll';g.pending=null;g.gamble=false;g.spin=false}
+function endOrAgain(g){const p=g.players[g.cur];if(g.dbl>0&&!p.jail&&!p.out&&!g.over){g.phase='roll';g.pending=null;return}endTurn(g)}
 const SLOT_PAY=[1000,50,100,200,300];
 function slotRoll(){const r=Math.random(),R=n=>1+rnd(4);let sym=-1,pay=0;
  if(r>=.5){if(r<.75){sym=1}else if(r<.9){sym=2}else if(r<.95){sym=3}else if(r<.99){sym=4}else sym=0;pay=SLOT_PAY[sym]}
@@ -236,7 +237,7 @@ function drawCard(g,p,ev,auto,d,idx){const c=CARDS[idx>=0&&idx<CARDS.length?idx:
 function land(g,p,ev,auto,d){d=d||0;if(p.out)return;const pi=g.players.indexOf(p),i=p.pos,t=T[i];if(!t)return;
  if('ptu'.includes(t[1])){const w=g.own[i];
   if(!w){if(auto){if(p.cash>=t[2]+120)buy(g,p);else startAuction(g,i)}
-   else if(p.cash>=t[2])g.pending=i;else{log(g,p.name+" can't afford "+t[0]+'.');startAuction(g,i)}}
+   else{g.pending=i;if(p.cash<t[2])log(g,p.name+" can't afford "+t[0]+' yet. Raise cash or send it to auction.')}}
   else if(w.o!==pi){const r=rent(g,i),o=g.players[w.o];
    if(!r)log(g,p.name+' pays no rent on '+t[0]+' (mortgaged)');else{log(g,p.name+' pays $'+r+' to '+o.name);pay(g,p,o,r)}}}
  else if(t[1]==='x'){log(g,p.name+' pays $'+t[2]+' ('+t[0]+')');pay(g,p,null,t[2])}
@@ -250,7 +251,7 @@ function land(g,p,ev,auto,d){d=d||0;if(p.out)return;const pi=g.players.indexOf(p
  else if(t[1]==='n'){if(d>3)return;drawNature(g,p,ev,auto,d,-1)}}
 
 // ---- developer tools (the server only allows these for the developer name) ----
-function dev(g,ev,b){const r=dev0(g,ev,b);if(g.gamble&&g.phase!=='gamble')g.gamble=false;if(g.auction&&g.own[g.auction.tile])g.auction=null;
+function dev(g,ev,b){const r=dev0(g,ev,b);{const q=g.players[g.cur];if(q){if(g.phase==='roll'&&inRisdon(q))g.phase='jail';else if(g.phase==='jail'&&!inRisdon(q))g.phase='roll'}}if(g.gamble&&g.phase!=='gamble')g.gamble=false;if(g.auction&&g.own[g.auction.tile])g.auction=null;
  g.players.forEach((p,k)=>{if(p.out)return;if(p.cash<0&&!(k===g.cur&&g.phase==='debt'))liquidate(g,p);if(k!==g.cur)p.debt=false});
  if(!g.over&&g.players[g.cur].out)endTurn(g);sweep(g);return r}
 function dev0(g,ev,b){const pi=Math.trunc(+b.p),P=g.players[pi],ti=Math.trunc(+b.tile);
@@ -284,18 +285,37 @@ function dev0(g,ev,b){const pi=Math.trunc(+b.p),P=g.players[pi],ti=Math.trunc(+b
 function botBuild(g,pi){const p=g.players[pi];
  for(const i of Object.keys(g.own)){const w=g.own[i];if(w.o===pi&&w.m&&p.cash>umcost(i)+400){w.m=false;p.cash-=umcost(i);log(g,p.name+' pays off the mortgage on '+T[i][0])}}
  for(const i of Object.keys(g.own)){const w=g.own[i];if(w.o===pi&&T[i][1]==='p'&&w.l<5&&full(g,pi,T[i][3])&&!grp(+i,g).some(k=>g.own[k].m)&&w.l<=Math.min(...glv(g,pi,+i))&&p.cash>bcost(i)+350){p.cash-=bcost(i);w.l++;log(g,p.name+' builds '+(w.l===5?'a hotel':'a house')+' on '+T[i][0])}}}
-function doRoll(g,ev,auto){const pi=g.cur,p=g.players[pi];g.pending=null;g.soft=!auto;
- if(p.jail>0){p.jail--;log(g,p.name+' misses a turn.');ev.push({t:'jail',p:pi});endTurn(g);return}
- if(g.force){g.dice=g.force;g.force=null}else g.dice=[1+rnd(6),1+rnd(6)];const n=g.dice[0]+g.dice[1];
- ev.push({t:'roll',p:pi,d:g.dice.slice()});log(g,p.name+' rolled '+n);
- ev.push({t:'move',p:pi,from:p.pos,n});
+const inRisdon=p=>p.jail>0&&p.pos===10;
+function rollDice(g){if(g.force){const d=g.force;g.force=null;return d}return[1+rnd(6),1+rnd(6)]}
+function moveLand(g,p,pi,ev,auto,n){ev.push({t:'move',p:pi,from:p.pos,n});
  for(let k=0;k<n;k++){p.pos=nxt(g,p.pos);if(p.pos===0){p.cash+=g.rules.goSalary;log(g,p.name+' collects $'+g.rules.goSalary+' at Start')}}
- log(g,p.name+' lands on '+T[p.pos][0]);
- land(g,p,ev,auto);g.soft=false;
- if(g.over)return;
- if(p.out){endTurn(g);return}
- if(auto){botBuild(g,pi);endTurn(g)}else g.phase=p.debt?'debt':g.pending!=null?'buy':g.gamble?'gamble':g.spin?'spin':'act'}
+ log(g,p.name+' lands on '+T[p.pos][0]);land(g,p,ev,auto)}
+function afterMove(g,p,pi,ev,auto,dbl){g.soft=false;if(g.over)return;if(p.out){endTurn(g);return}
+ if(auto){botBuild(g,pi);if(dbl&&!p.jail&&!g.auction&&!p.out&&!g.over){doRoll(g,ev,true);return}endTurn(g);return}
+ g.phase=p.debt?'debt':g.pending!=null?'buy':g.gamble?'gamble':g.spin?'spin':'act';
+ if(dbl&&g.phase==='act'&&!p.jail&&!g.auction)g.phase='roll'}
+function doRoll(g,ev,auto){const pi=g.cur,p=g.players[pi];g.pending=null;g.soft=!auto;
+ if(inRisdon(p)){if(auto)return doJailAuto(g,ev);return 'Choose to roll for doubles or pay $50.'}
+ if(p.jail>0){p.jail--;log(g,p.name+' misses a turn.');ev.push({t:'jail',p:pi});endTurn(g);return}
+ g.dice=rollDice(g);const n=g.dice[0]+g.dice[1],dbl=g.dice[0]===g.dice[1];
+ ev.push({t:'roll',p:pi,d:g.dice.slice()});log(g,p.name+' rolled '+n+(dbl?' (doubles)':''));
+ if(dbl){g.dbl=(g.dbl||0)+1;
+  if(g.dbl>=3){log(g,p.name+' rolls doubles three times in a row and is sent to Risdon');warp(g,p,ev,10);p.jail=1;p.jt=0;ev.push({t:'jail',p:pi,m:'rolled doubles three times in a row. Straight to Risdon!'});g.soft=false;endTurn(g);return}
+ }else g.dbl=0;
+ moveLand(g,p,pi,ev,auto,n);afterMove(g,p,pi,ev,auto,dbl)}
+function doJailRoll(g,pi,ev,auto){const p=g.players[pi];if(g.over||g.cur!==pi||g.phase!=='jail'||!inRisdon(p))return 'Not now.';if(g.auction)return 'Wait for the auction to finish.';
+ g.pending=null;g.soft=!auto;g.dice=rollDice(g);const n=g.dice[0]+g.dice[1],dbl=g.dice[0]===g.dice[1];
+ ev.push({t:'roll',p:pi,d:g.dice.slice()});p.jt=(p.jt||0)+1;g.dbl=0;
+ if(dbl){log(g,p.name+' rolled '+n+' (doubles) and leaves Risdon');p.jail=0;p.jt=0;moveLand(g,p,pi,ev,auto,n);afterMove(g,p,pi,ev,auto,false);return null}
+ if(p.jt>=3){log(g,p.name+' rolled '+n+', fails a third time and pays $50 to leave Risdon');p.jail=0;p.jt=0;pay(g,p,null,50);ev.push({t:'jail',p:pi,m:'fails a third time and pays $50 to get out.',ok:1});
+  if(!p.out)moveLand(g,p,pi,ev,auto,n);afterMove(g,p,pi,ev,auto,false);return null}
+ log(g,p.name+' rolled '+n+' and stays in Risdon (attempt '+p.jt+' of 3)');ev.push({t:'jail',p:pi,m:'fails to roll doubles and stays in Risdon.'});g.soft=false;endTurn(g);return null}
+function doJailPay(g,pi,ev){const p=g.players[pi];if(g.over||g.cur!==pi||g.phase!=='jail'||!inRisdon(p))return 'Not now.';if(g.auction)return 'Wait for the auction to finish.';
+ if(p.cash<50)return 'You need $50. Mortgage a property or sell houses first.';
+ p.cash-=50;p.jail=0;p.jt=0;log(g,p.name+' pays $50 and leaves Risdon');ev.push({t:'jail',p:pi,m:'pays $50 and walks out of Risdon.',ok:1});endTurn(g);return null}
+function doJailAuto(g,ev){const pi=g.cur,p=g.players[pi];if(p.cash>=300)doJailPay(g,pi,ev);else{g.phase='jail';doJailRoll(g,pi,ev,true)}}
 function autoPlay(g,ev){if(g.over)return;const pi=g.cur,p=g.players[pi];
+ if(g.phase==='jail'){doJailAuto(g,ev);return}
  if(g.phase==='gamble'){g.gamble=false;g.phase='act'}
  if(g.phase==='spin'){g.spin=false;g.phase='act';doSlot(g,p,ev)}
  if(g.phase==='roll'){doRoll(g,ev,true);return}
@@ -313,4 +333,4 @@ function doBuild(g,pi,i){const p=g.players[pi];i=+i;
  p.cash-=c;w.l++;log(g,p.name+' builds '+(w.l===5?'a hotel':'a house')+' on '+T[i][0]+' (-$'+c+')');sweep(g);return null}
 function doSpin(g,pi,ev){if(g.over||g.cur!==pi||g.phase!=='spin')return 'Not now.';g.spin=false;g.phase='act';doSlot(g,g.players[pi],ev);return null}
 function animMs(ev){let m=0;for(const e of ev){m+=e.t==='roll'?1500:e.t==='move'?e.n*120+300:e.t==='warp'?500:e.t==='jail'?900:e.t==='card'?3200:e.t==='case'?8800:e.t==='slot'?5200:e.t==='breath'?9000:e.t==='visit'?3300:e.t==='gamble'?4200:0}return m}
-module.exports={doSpin,dev,CARDS,T,KN,COLORS,BOT_NAMES,DEFAULT_RULES,cleanRules,newGame,rent,doRoll,doBuild,buy,endTurn,animMs,log,bcost,doGamble,skipGamble,doMortgage,doUnmortgage,doSellHouse,doSettle,doBankrupt,startAuction,declineBuy,auctionBid,botAuction,auctionSettle,tradeOffer,tradeAccept,tradeDecline,botTradeReply,autoPlay,liquidate,RIDE_MAX,mval,umcost};
+module.exports={doJailRoll,doJailPay,endOrAgain,doSpin,dev,CARDS,T,KN,COLORS,BOT_NAMES,DEFAULT_RULES,cleanRules,newGame,rent,doRoll,doBuild,buy,endTurn,animMs,log,bcost,doGamble,skipGamble,doMortgage,doUnmortgage,doSellHouse,doSettle,doBankrupt,startAuction,declineBuy,auctionBid,botAuction,auctionSettle,tradeOffer,tradeAccept,tradeDecline,botTradeReply,autoPlay,liquidate,RIDE_MAX,mval,umcost};
