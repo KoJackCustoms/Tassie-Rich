@@ -34,9 +34,10 @@ BC.tl=50;BC.cg=150;
   if(lo[0]===hi[0])return lo[1].slice();const t=(p-lo[0])/(hi[0]-lo[0]);return lo[1].map((v,k)=>{const x=v+(hi[1][k]-v)*t;return k?Math.round(x/5)*5:Math.round(x)})};
  [40,42,45,46,47,48,49,50,51,52].forEach(i=>{RT[i]=f(T[i][2])})}
 const LOOP={std:Array.from({length:40},(_,i)=>i),big:[0,1,4,3,2,40,5,48,51,7,52,49,10, 11,13,12,42,14,15,16,17,18,43,19,20, 21,22,23,44,24,25,50,45,28,27,29,30, 31,32,33,46,34,35,37,36,47,38,39],
- quick:[0,1,7,3,5,6, 10,9,11,12,14,4, 20,16,17,19,15,21, 30,24,22,37,38,39]};
+ quick:[0,1,7,3,5,6, 10,9,11,12,14,4, 20,16,17,19,15,21, 30,24,22,37,38,39],
+ grand:[0,1,2,3,4,5,6,7, 10,9,11,12,14,15,16,17, 20,19,21,22,24,25,27,28, 30,29,31,33,34,37,38,39]};
 const LIDX={},NXT={};for(const m in LOOP){LIDX[m]={};NXT[m]={};LOOP[m].forEach((t,k)=>{LIDX[m][t]=k;NXT[m][t]=LOOP[m][(k+1)%LOOP[m].length]})}
-const mapOf=g=>{const m=g&&g.rules&&g.rules.map;return m==='big'||m==='quick'?m:'std'};
+const mapOf=g=>{const m=g&&g.rules&&g.rules.map;return m==='big'||m==='quick'||m==='grand'?m:'std'};
 const nxt=(g,p)=>NXT[mapOf(g)][p];
 const prv=(g,p,n)=>{const L=LOOP[mapOf(g)],k=LIDX[mapOf(g)][p];return L[((k-n)%L.length+L.length)%L.length]};
 const onMap=(g,i)=>LIDX[mapOf(g)][i]!==undefined;
@@ -48,8 +49,8 @@ const DEFAULT_RULES={startCash:1500,goSalary:200,maxPlayers:4,rentMult:1,fullSet
 const rnd=n=>Math.floor(Math.random()*n);
 const pk=(v,a,d)=>a.includes(v)?v:d;
 function cleanRules(r){r=r||{};return{
- startCash:pk(+r.startCash,[1000,1500,2000,3000],1500),goSalary:pk(+r.goSalary,[100,150,200,300,500],200),
- map:pk(r.map,['std','big','quick'],'std'),maxPlayers:r.map==='quick'?2:pk(+r.maxPlayers,[2,3,4,5,6,7,8],4),turnLimit:pk(+r.turnLimit,[0,20,30,40,50],0),rentMult:pk(+r.rentMult,[0.5,1,1.5,2],1),
+ startCash:pk(+r.startCash,[1000,1250,1500,2000,3000],1500),goSalary:pk(+r.goSalary,[100,150,175,200,300,500],200),
+ map:pk(r.map,['std','big','quick','grand'],'std'),maxPlayers:r.map==='quick'||r.map==='grand'?2:pk(+r.maxPlayers,[2,3,4,5,6,7,8],4),turnLimit:pk(+r.turnLimit,[0,20,30,40,50],0),rentMult:pk(+r.rentMult,[0.5,1,1.25,1.5,2],1),
  fullSetDouble:r.fullSetDouble!==false,casino:r.casino!==false,pokies:r.pokies!==false,auctions:r.auctions!==false,trading:r.trading!==false}}
 function newGame(list,rules){return{rules,players:list.map(p=>({name:p.name,color:p.color,bot:p.bot,cash:rules.startCash,pos:0,jail:0,out:false})),
  own:{},trades:[],th:{},tid:0,auction:null,soft:false,gamble:false,spin:false,gs:null,cur:0,dice:[0,0],phase:'roll',pending:null,log:['Roll the dice to start.'],over:false,winner:null}}

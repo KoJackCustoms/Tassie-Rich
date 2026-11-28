@@ -687,9 +687,10 @@ BC.tl=50;BC.cg=150;
   if(lo[0]===hi[0])return lo[1].slice();const t=(p-lo[0])/(hi[0]-lo[0]);return lo[1].map((v,k)=>{const x=v+(hi[1][k]-v)*t;return k?Math.round(x/5)*5:Math.round(x)})};
  [40,42,45,46,47,48,49,50,51,52].forEach(i=>{RT[i]=f(T[i][2])})}
 const LOOP={std:Array.from({length:40},(_,i)=>i),big:[0,1,4,3,2,40,5,48,51,7,52,49,10, 11,13,12,42,14,15,16,17,18,43,19,20, 21,22,23,44,24,25,50,45,28,27,29,30, 31,32,33,46,34,35,37,36,47,38,39],
- quick:[0,1,7,3,5,6, 10,9,11,12,14,4, 20,16,17,19,15,21, 30,24,22,37,38,39]};
+ quick:[0,1,7,3,5,6, 10,9,11,12,14,4, 20,16,17,19,15,21, 30,24,22,37,38,39],
+ grand:[0,1,2,3,4,5,6,7, 10,9,11,12,14,15,16,17, 20,19,21,22,24,25,27,28, 30,29,31,33,34,37,38,39]};
 const LIDX={},NXT={};for(const m in LOOP){LIDX[m]={};NXT[m]={};LOOP[m].forEach((t,k)=>{LIDX[m][t]=k;NXT[m][t]=LOOP[m][(k+1)%LOOP[m].length]})}
-const mapOf=g=>{const m=g&&g.rules&&g.rules.map;return m==='big'||m==='quick'?m:'std'};
+const mapOf=g=>{const m=g&&g.rules&&g.rules.map;return m==='big'||m==='quick'||m==='grand'?m:'std'};
 const nxt=(g,p)=>NXT[mapOf(g)][p];
 const prv=(g,p,n)=>{const L=LOOP[mapOf(g)],k=LIDX[mapOf(g)][p];return L[((k-n)%L.length+L.length)%L.length]};
 const onMap=(g,i)=>LIDX[mapOf(g)][i]!==undefined;
@@ -830,16 +831,16 @@ const shut=()=>{$('#modal').style.display='none'};
 
 /* ---------- menu, name, rules ---------- */
 function fillOpts(id,l){$('#'+id).innerHTML=l.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}
-fillOpts('rl-cash',[[1000,'$1,000'],[1500,'$1,500'],[2000,'$2,000'],[3000,'$3,000']]);
-fillOpts('rl-go',[[100,'$100'],[150,'$150'],[200,'$200'],[300,'$300'],[500,'$500']]);fillOpts('rl-lim',[[0,'No limit'],[20,'20 turns each'],[30,'30 turns each'],[40,'40 turns each'],[50,'50 turns each']]);
+fillOpts('rl-cash',[[1000,'$1,000'],[1250,'$1,250'],[1500,'$1,500'],[2000,'$2,000'],[3000,'$3,000']]);
+fillOpts('rl-go',[[100,'$100'],[150,'$150'],[175,'$175'],[200,'$200'],[300,'$300'],[500,'$500']]);fillOpts('rl-lim',[[0,'No limit'],[20,'20 turns each'],[30,'30 turns each'],[40,'40 turns each'],[50,'50 turns each']]);
 let RMAP='std';
 function miniMap(n){const S=n+1,cs=100/S,pal=['#7a4e2d','#6fc0d6','#d86fa0','#e8883a','#c63d2f','#e6c032','#3d9160','#2c5cb0'];let h='';for(let k=0;k<4*(S-1);k++){const side=Math.floor(k/(S-1)),j=k%(S-1);const [x,y]=side===0?[j,0]:side===1?[S-1,j]:side===2?[S-1-j,S-1]:[0,S-1-j];h+=`<rect x="${x*cs+.6}" y="${y*cs+.6}" width="${cs-1.2}" height="${cs-1.2}" fill="${j===0?'#222':pal[(k*3)%8]}"/>`}return `<svg viewBox="0 0 100 100" width="64" height="64"><rect width="100" height="100" fill="#000"/>${h}</svg>`}
-function fillMax(){const v=+$('#rl-max').value,q=RMAP==='quick';fillOpts('rl-max',(q?[2]:[2,3,4,5,6,7,8]).map(n=>[n,n+' players']));$('#rl-max').value=q?2:(v>=2&&v<=8?v:4)}
-function renderMapPick(){$('#rl-map').innerHTML=[['std','Standard Map','40 tiles · recommended for 2–4 players',10],['big','Large Map','48 tiles · for 3–6 players',12],['quick','Quick Duel','24 tiles · fast 2-player game',5]].map(m=>`<button type="button" class="mapc${RMAP===m[0]?' on':''}" data-m="${m[0]}" aria-pressed="${RMAP===m[0]}">${miniMap(m[3])}<span><b>${m[1]}</b><small>${m[2]}</small></span></button>`).join('');
- document.querySelectorAll('#rl-map [data-m]').forEach(b=>b.onclick=()=>{const was=RMAP;RMAP=b.dataset.m;fillMax();if(RMAP==='quick'&&was!=='quick'){$('#rl-cash').value=1000;$('#rl-go').value=150;$('#rl-rent').value=1.5;$('#rl-lim').value=30}else if(was==='quick'&&RMAP!=='quick'){$('#rl-cash').value=1500;$('#rl-go').value=200;$('#rl-rent').value=1;$('#rl-lim').value=0}renderMapPick()})}
+function fillMax(){const v=+$('#rl-max').value,q=RMAP==='quick'||RMAP==='grand';fillOpts('rl-max',(q?[2]:[2,3,4,5,6,7,8]).map(n=>[n,n+' players']));$('#rl-max').value=q?2:(v>=2&&v<=8?v:4)}
+function renderMapPick(){$('#rl-map').innerHTML=[['std','Standard Map','40 tiles · recommended for 2–4 players',10],['big','Large Map','48 tiles · for 3–6 players',12],['quick','Quick Duel','24 tiles · fast 2-player game',5],['grand','Grand Duel','32 tiles · longer 2-player game',7]].map(m=>`<button type="button" class="mapc${RMAP===m[0]?' on':''}" data-m="${m[0]}" aria-pressed="${RMAP===m[0]}">${miniMap(m[3])}<span><b>${m[1]}</b><small>${m[2]}</small></span></button>`).join('');
+ document.querySelectorAll('#rl-map [data-m]').forEach(b=>b.onclick=()=>{const was=RMAP,PRE={quick:[1000,150,1.5,30],grand:[1250,175,1.25,40]};RMAP=b.dataset.m;fillMax();if(PRE[RMAP]){const p=PRE[RMAP];$('#rl-cash').value=p[0];$('#rl-go').value=p[1];$('#rl-rent').value=p[2];$('#rl-lim').value=p[3]}else if(PRE[was]){$('#rl-cash').value=1500;$('#rl-go').value=200;$('#rl-rent').value=1;$('#rl-lim').value=0}renderMapPick()})}
 fillOpts('rl-max',[2,3,4,5,6,7,8].map(n=>[n,n+' players']));$('#rl-max').value=4;
-fillOpts('rl-rent',[[0.5,'Half (×0.5)'],[1,'Normal (×1)'],[1.5,'High (×1.5)'],[2,'Double (×2)']]);
-function setRules(r){RMAP=r.map==='big'||r.map==='quick'?r.map:'std';fillMax();$('#rl-lim').value=r.turnLimit||0;renderMapPick();$('#rl-cash').value=r.startCash;$('#rl-go').value=r.goSalary;$('#rl-max').value=r.maxPlayers;$('#rl-rent').value=r.rentMult;$('#rl-dbl').checked=r.fullSetDouble;$('#rl-cas').checked=r.casino;$('#rl-pok').checked=r.pokies;$('#rl-auc').checked=r.auctions!==false;$('#rl-trd').checked=r.trading!==false}
+fillOpts('rl-rent',[[0.5,'Half (×0.5)'],[1,'Normal (×1)'],[1.25,'Up (×1.25)'],[1.5,'High (×1.5)'],[2,'Double (×2)']]);
+function setRules(r){RMAP=['big','quick','grand'].includes(r.map)?r.map:'std';fillMax();$('#rl-lim').value=r.turnLimit||0;renderMapPick();$('#rl-cash').value=r.startCash;$('#rl-go').value=r.goSalary;$('#rl-max').value=r.maxPlayers;$('#rl-rent').value=r.rentMult;$('#rl-dbl').checked=r.fullSetDouble;$('#rl-cas').checked=r.casino;$('#rl-pok').checked=r.pokies;$('#rl-auc').checked=r.auctions!==false;$('#rl-trd').checked=r.trading!==false}
 const getRules=()=>({startCash:+$('#rl-cash').value,goSalary:+$('#rl-go').value,maxPlayers:+$('#rl-max').value,rentMult:+$('#rl-rent').value,fullSetDouble:$('#rl-dbl').checked,casino:$('#rl-cas').checked,pokies:$('#rl-pok').checked,auctions:$('#rl-auc').checked,trading:$('#rl-trd').checked,turnLimit:+$('#rl-lim').value,map:RMAP});
 function goName(m){mode=m;$('#nm-title').textContent=m==='host'?'Host a game':'Join a game';$('#codeRow').hidden=m==='host';$('#nm-err').textContent='';$('#name').value=ld('tr_name')||'';show('name');$('#name').focus()}
 $('#btnHost').onclick=()=>goName('host');$('#btnJoin').onclick=()=>goName('join');
@@ -895,7 +896,7 @@ function renderLobby(){const L=R.lobby,host=R.you===R.host,r=R.rules;
  $('#lb-code').textContent=R.code;$('#lb-link').value=/^https?:/.test(location.origin)?location.origin+'/?room='+R.code:'Invite links work once deployed. Code: '+R.code;
  $('#lb-count').textContent=L.length+' of '+r.maxPlayers+' players';
  $('#lb-list').innerHTML=L.map((p,i)=>`<div class="lp">${pk(p)}<span class="nm">${nameChip(p)}${i===R.you?' (you)':''}</span><span class="tag">${i===R.host?'Host':p.bot?'Bot':p.connected?'':'Away'}</span>${host&&p.bot?`<button class="alt sm" data-rm="${i}" aria-label="Remove ${esc(p.name)}">Remove</button>`:''}</div>`).join('');
- {const rr=(k,v)=>`<div class="rr"><span>${k}:</span><b>${v}</b></div>`,oo=x=>x?'On':'Off';$('#lb-rules').innerHTML=`<div class="rh">Rules:</div>`+rr('Map',r.map==='big'?'Large (48 tiles)':r.map==='quick'?'Quick Duel (24 tiles)':'Standard (40 tiles)')+(r.turnLimit?rr('Turn limit',r.turnLimit+' turns each'):'')+rr('Start Cash','$'+r.startCash)+rr('Pass Start','$'+r.goSalary)+rr('Rent','×'+r.rentMult)+rr('Full-set double rent',oo(r.fullSetDouble))+rr('Launceston Casino',oo(r.casino))+rr('Pokies on Start',oo(r.pokies))+rr('Auctions',oo(r.auctions))+rr('Trading',oo(r.trading))}
+ {const rr=(k,v)=>`<div class="rr"><span>${k}:</span><b>${v}</b></div>`,oo=x=>x?'On':'Off';$('#lb-rules').innerHTML=`<div class="rh">Rules:</div>`+rr('Map',r.map==='big'?'Large (48 tiles)':r.map==='quick'?'Quick Duel (24 tiles)':r.map==='grand'?'Grand Duel (32 tiles)':'Standard (40 tiles)')+(r.turnLimit?rr('Turn limit',r.turnLimit+' turns each'):'')+rr('Start Cash','$'+r.startCash)+rr('Pass Start','$'+r.goSalary)+rr('Rent','×'+r.rentMult)+rr('Full-set double rent',oo(r.fullSetDouble))+rr('Launceston Casino',oo(r.casino))+rr('Pokies on Start',oo(r.pokies))+rr('Auctions',oo(r.auctions))+rr('Trading',oo(r.trading))}
  lookUI();$('#lb-host').hidden=!host;$('#lb-wait').hidden=host;
  $('#lb-add').disabled=L.length>=r.maxPlayers;$('#lb-start').disabled=L.length<2;
  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>act('removeBot',{idx:+b.dataset.rm}))}
