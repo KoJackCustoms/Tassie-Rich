@@ -18,7 +18,7 @@ function viewG(room){const g=room.g;if(!g)return null;
  const own={};for(const i of Object.keys(g.own))own[i]={o:g.own[i].o,l:g.own[i].l,m:!!g.own[i].m,r:G.rent(g,+i)};
  return{rules:g.rules,players:g.players.map((p,i)=>({name:p.name,color:p.color,icon:room.players[i].icon,bot:room.players[i].bot,connected:isConn(room,room.players[i]),cash:p.cash,pos:p.pos,jail:p.jail,jt:p.jt||0,out:p.out,debt:!!p.debt})),
   own,cur:g.cur,dice:g.dice,phase:g.phase,pending:g.pending,log:g.log,over:g.over,winner:g.winner,gs:g.phase==='gamble'&&g.gs?{n:g.gs.n,bet:g.gs.bet}:null,
-  auction:g.auction?{tile:g.auction.tile,bid:g.auction.bid,lead:g.auction.lead,left:Math.max(0,g.auction.ends-Date.now())}:null,trades:g.trades,th:Object.values(g.th||{}),dbl:g.dbl||0,
+  auction:g.auction?{tile:g.auction.tile,bid:g.auction.bid,lead:g.auction.lead,left:Math.max(0,g.auction.ends-Date.now())}:null,ch:g.ch||[],trades:g.trades,th:Object.values(g.th||{}),dbl:g.dbl||0,
   dr:Object.entries(room.drafts||{}).filter(([k,v])=>v&&Date.now()-v.t<25000).map(([k,v])=>({from:+k,to:v.to,age:Date.now()-v.t})),
   gd:g.phase==='gamble'&&room.gd&&room.gd.p===g.cur?{bet:room.gd.bet}:null}}
 function view(room,me){const idx=room.players.findIndex(p=>p.pid===me),dev=idx>=0&&!!room.players[idx].dev;
@@ -96,7 +96,7 @@ async function actH(req,res){const b=await body(req),room=rooms.get(String(b.cod
    if(lv.pid===room.hostPid)room.hostPid=humans[0].pid;
    break}
   default:return err('Unknown action.')}
- broadcast(room);ensureTurn(room);send(res,200,{ok:1})}
+ if(g)G.autoSettle(g);broadcast(room);ensureTurn(room);send(res,200,{ok:1})}
 function events(req,res,u){const room=rooms.get((u.searchParams.get('code')||'').toUpperCase()),pid=u.searchParams.get('pid'),pl=room&&pid&&room.players.find(p=>p.pid===pid);
  if(!pl)return send(res,404,{error:'gone'});
  res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});

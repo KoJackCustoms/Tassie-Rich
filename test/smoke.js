@@ -1,5 +1,6 @@
+process.env.NO_SHUFFLE='1';
 const http=require('http');
-const server=require('../server.js');const GM=require('../game.js');
+const server=require('./pkg/server.js');const GM=require('./pkg/game.js');
 const PORT=3111;
 const post=(p,b)=>new Promise((res)=>{const d=JSON.stringify(b);const r=http.request({port:PORT,path:p,method:'POST',headers:{'Content-Type':'application/json','Content-Length':Buffer.byteLength(d)}},x=>{let s='';x.on('data',c=>s+=c);x.on('end',()=>res({status:x.statusCode,body:JSON.parse(s)}))});r.end(d)});
 const get=p=>new Promise(res=>http.get({port:PORT,path:p},x=>{let s='';x.on('data',c=>s+=c);x.on('end',()=>res({status:x.statusCode,body:s,type:x.headers['content-type']}))}));
@@ -51,7 +52,7 @@ const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
  const da=(type,x)=>post('/api/act',Object.assign({code:dc,pid:d.body.pid,type},x||{}));
  await da('addBot');await da('start');await sleep(150);
  let dv=ds.msgs[ds.msgs.length-1].room;
- ok(dv.dev===true&&Array.isArray(dv.devInfo.cards)&&dv.devInfo.cards.length===15,'Developer_Ko gets dev flag + card list');
+ ok(dv.dev===true&&Array.isArray(dv.devInfo.cards)&&dv.devInfo.cards.length===17,'Developer_Ko gets dev flag + card list');
 ok((await da('dev',{op:'move',p:0,tile:20,trigger:true})).status===200,'dev: move + trigger casino');
  await sleep(150);dv=ds.msgs[ds.msgs.length-1];
  ok(dv.events.some(e=>e.t==='warp')&&dv.room.g.phase==='gamble'&&dv.room.g.players[0].pos===20,'landing on the casino opens the gamble phase');
@@ -108,7 +109,7 @@ ok((await da('dev',{op:'move',p:0,tile:20,trigger:true})).status===200,'dev: mov
  ok(gs().phase==='debt'&&gs().players[0].cash<0,'rent you cannot afford puts you in debt phase');
  ok((await dz('settle')).status===400,'cannot settle while short');
  ok((await dz('mortgage',{i:5})).status===200&&gs().players[0].cash>=0,'mortgage raises cash');
- ok((await dz('settle')).status===200&&gs().phase==='act','settle returns to normal turn');
+ ok(gs().phase==='act','debt settles automatically once back at $0');
  ok((await dz('end')).status===200,'end turn after debt');
  // even build rule
  await dz('dev',{op:'turn',p:0});await dz('dev',{op:'set',p:0,group:'br'});await dz('dev',{op:'cash',p:0,mode:'set',amount:5000});
