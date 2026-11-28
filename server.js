@@ -1,0 +1,117 @@
+'use strict';
+// Tassie Rich online server. No dependencies: plain HTTP + Server-Sent Events.
+const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+const G=require('./game.js');
+const DEV_NAME=process.env.DEV_NAME||'Developer_Ko';
+const PORT=process.env.PORT||3000,PUB=path.join(__dirname,'public');
+const rooms=new Map(),ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon'};
+const newCode=()=>{for(;;){let c='';for(let i=0;i<5;i++)c+=ALPHA[crypto.randomInt(ALPHA.length)];if(!rooms.has(c))return c}};
+const newPid=()=>crypto.randomBytes(12).toString('hex');
+const clean=s=>String(s||'').replace(/[<>&"'`]/g,'').trim().slice(0,16);
+const send=(res,code,obj)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(obj))};
+const isConn=(room,p)=>p.bot||room.clients.some(c=>c.pid===p.pid);
+function body(req){return new Promise(r=>{let d='';req.on('data',c=>{d+=c;if(d.length>20000){req.destroy()}});req.on('end',()=>{try{r(JSON.parse(d||'{}'))}catch(e){r({})}})})}
+function uniqueName(room,n){let b=n||'Player',x=b,k=2;while(room.players.some(p=>p.name.toLowerCase()===x.toLowerCase()))x=b.slice(0,13)+' '+k++;return x}
+function addPlayer(room,name,bot){const p={pid:bot?null:newPid(),name:uniqueName(room,name),color:G.COLORS.find(c=>!room.players.some(p=>p.color===c)),icon:Math.floor(Math.random()*8),bot:!!bot,afk:false,dev:!bot&&name===DEV_NAME};room.players.push(p);return p}
+function viewG(room){const g=room.g;if(!g)return null;
+ const own={};for(const i of Object.keys(g.own))own[i]={o:g.own[i].o,l:g.own[i].l,m:!!g.own[i].m,r:G.rent(g,+i)};
+ return{rules:g.rules,players:g.players.map((p,i)=>({name:p.name,color:p.color,icon:room.players[i].icon,bot:room.players[i].bot,connected:isConn(room,room.players[i]),cash:p.cash,pos:p.pos,jail:p.jail,out:p.out,debt:!!p.debt})),
+  own,cur:g.cur,dice:g.dice,phase:g.phase,pending:g.pending,log:g.log,over:g.over,winner:g.winner,gs:g.phase==='gamble'&&g.gs?{n:g.gs.n,bet:g.gs.bet}:null,
+  auction:g.auction?{tile:g.auction.tile,bid:g.auction.bid,lead:g.auction.lead,left:Math.max(0,g.auction.ends-Date.now())}:null,trades:g.trades,th:Object.values(g.th||{})}}
+function view(room,me){const idx=room.players.findIndex(p=>p.pid===me),dev=idx>=0&&!!room.players[idx].dev;
+ const v={code:room.code,started:room.started,host:room.players.findIndex(p=>p.pid===room.hostPid),you:idx,
+ rules:room.rules,lobby:room.players.map(p=>({name:p.name,color:p.color,icon:p.icon,bot:p.bot,connected:isConn(room,p)})),g:viewG(room),dev};
+ if(dev)v.devInfo={cards:G.CARDS.map(c=>c[0])};return v}
+function broadcast(room,events){for(const c of room.clients){try{c.res.write('data: '+JSON.stringify({room:view(room,c.pid),events:events||[]})+'\n\n')}catch(e){}}}
+function auctionTick(room){const g=room.g;if(!g||!g.auction)return;
+ const now=Date.now();let ch=false;
+ if(G.auctionSettle(g,now))ch=true;else if(G.botAuction(g,now))ch=true;
+ if(ch)broadcast(room);ensureTurn(room)}
+function botTrade(room,id){setTimeout(()=>{const g=room.g;if(!g||g.over||!rooms.has(room.code))return;const t=g.trades.find(x=>x.id===id);if(!t)return;
+ const r=G.botTradeReply(g,t);if(!r)return;if(r==='accept'){if(G.tradeAccept(g,t.to,id))G.tradeDecline(g,t.to,id)}else G.tradeDecline(g,t.to,id);broadcast(room);ensureTurn(room)},2500)}
+function ensureTurn(room,extra){clearTimeout(room.timer);const g=room.g;if(!room.started||!g||g.over)return;
+ if(g.auction){room.timer=setTimeout(()=>auctionTick(room),600+(extra||0));return}
+ const idx=g.cur,pl=room.players[idx];if(!(pl.bot||!isConn(room,pl)))return;
+ room.timer=setTimeout(()=>autoTurn(room,idx),((pl.bot||pl.afk)?1100:15000)+(extra||0))}
+function autoTurn(room,idx){const g=room.g;if(!g||g.over||g.cur!==idx)return;const pl=room.players[idx];if(!(pl.bot||!isConn(room,pl)))return;
+ if(!pl.bot)pl.afk=true;const ev=[];G.autoPlay(g,ev);room.last=Date.now();broadcast(room,ev);ensureTurn(room,G.animMs(ev))}
+function removeRoom(room){clearTimeout(room.timer);for(const c of room.clients){try{c.res.end()}catch(e){}}rooms.delete(room.code)}
+async function create(req,res){const b=await body(req),name=clean(b.name);if(!name)return send(res,400,{error:'Enter a name first.'});
+ if(rooms.size>=500)return send(res,503,{error:'The server is full. Try again later.'});
+ const room={code:newCode(),players:[],hostPid:null,rules:G.cleanRules(b.rules),started:false,g:null,clients:[],timer:null,last:Date.now()};
+ const p=addPlayer(room,name,false);room.hostPid=p.pid;rooms.set(room.code,room);send(res,200,{code:room.code,pid:p.pid})}
+async function join(req,res){const b=await body(req),name=clean(b.name),room=rooms.get(String(b.code||'').trim().toUpperCase());
+ if(!name)return send(res,400,{error:'Enter a name first.'});
+ if(!room)return send(res,404,{error:'No game with that code.'});
+ if(room.started)return send(res,400,{error:'That game has already started.'});
+ if(room.players.length>=room.rules.maxPlayers)return send(res,400,{error:'That game is full.'});
+ const p=addPlayer(room,name,false);room.last=Date.now();send(res,200,{code:room.code,pid:p.pid});broadcast(room)}
+async function actH(req,res){const b=await body(req),room=rooms.get(String(b.code||'').toUpperCase());
+ const me=room?room.players.findIndex(p=>p.pid&&p.pid===b.pid):-1;
+ if(!room||me<0)return send(res,404,{error:'That game is no longer available.'});
+ room.last=Date.now();const g=room.g,isHost=room.players[me].pid===room.hostPid,err=m=>send(res,400,{error:m});
+ switch(b.type){
+  case 'rules':{if(!isHost||room.started)return err('Only the host can change rules.');const r=G.cleanRules(b.rules);r.maxPlayers=Math.max(r.maxPlayers,room.players.length);room.rules=r;break}
+  case 'hold':{if(g&&!g.over&&g.cur===me)ensureTurn(room);return send(res,200,{ok:1})}
+  case 'setLook':{if(room.started)return err('The game has already started.');const p=room.players[me];
+   if(b.icon!==undefined){const ic=Math.trunc(+b.icon);if(!(ic>=0&&ic<8))return err('Pick one of the icons.');p.icon=ic}
+   if(b.color!==undefined){if(!G.COLORS.includes(b.color))return err('Pick one of the colours.');if(room.players.some((q,i)=>i!==me&&q.color===b.color))return err('Someone already has that colour.');p.color=b.color}break}
+  case 'addBot':{if(!isHost||room.started)return err('Not now.');if(room.players.length>=room.rules.maxPlayers)return err('The game is full.');
+   const nm=G.BOT_NAMES.find(n=>!room.players.some(p=>p.name===n))||'Bot';addPlayer(room,nm,true);break}
+  case 'removeBot':{if(!isHost||room.started)return err('Not now.');const p=room.players[+b.idx];if(!p||!p.bot)return err('Not a bot.');room.players.splice(+b.idx,1);break}
+  case 'start':{if(!isHost||room.started)return err('Not now.');if(room.players.length<2)return err('You need at least 2 players.');
+   for(let i=room.players.length-1;i>0&&!process.env.NO_SHUFFLE;i--){const j=Math.floor(Math.random()*(i+1));[room.players[i],room.players[j]]=[room.players[j],room.players[i]]}
+   room.started=true;room.g=G.newGame(room.players,room.rules);room.players.forEach(p=>p.afk=false);break}
+  case 'lobby':{if(!isHost||!room.started||!room.g.over)return err('Not now.');room.started=false;room.g=null;clearTimeout(room.timer);break}
+  case 'roll':{if(!g||g.over||g.cur!==me||g.phase!=='roll'||g.auction)return err('Not now.');const ev=[];G.doRoll(g,ev,false);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
+  case 'buy':{if(!g||g.over||g.cur!==me||g.phase!=='buy'||g.pending==null)return err('Not now.');G.buy(g,g.players[me]);g.phase='act';break}
+  case 'pass':{if(!g||g.over||g.cur!==me||g.phase!=='buy')return err('Not now.');G.declineBuy(g,me);break}
+  case 'build':{if(!g)return err('Not now.');const e=G.doBuild(g,me,b.i);if(e)return err(e);break}
+  case 'spin':{if(!g)return err('Not now.');const ev=[],e=G.doSpin(g,me,ev);if(e)return err(e);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
+  case 'gamble':{if(!g)return err('Not now.');const ev=[],e=G.doGamble(g,me,ev,b.bet,b.pick);if(e)return err(e);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
+  case 'skipGamble':{if(!g)return err('Not now.');const e=G.skipGamble(g,me);if(e)return err(e);break}
+  case 'end':{if(!g||g.over||g.cur!==me||g.phase!=='act')return err('Not now.');if(g.auction)return err('Wait for the auction to finish.');G.endTurn(g);break}
+  case 'mortgage':case 'unmortgage':case 'sellHouse':{if(!g)return err('Not now.');
+   const e=(b.type==='mortgage'?G.doMortgage:b.type==='unmortgage'?G.doUnmortgage:G.doSellHouse)(g,me,b.i);if(e)return err(e);break}
+  case 'settle':{if(!g)return err('Not now.');const e=G.doSettle(g,me);if(e)return err(e);break}
+  case 'bankrupt':{if(!g)return err('Not now.');const e=G.doBankrupt(g,me);if(e)return err(e);break}
+  case 'bid':{if(!g)return err('Not now.');const e=G.auctionBid(g,me,b.amount);if(e)return err(e);break}
+  case 'tradeOffer':{if(!g)return err('Not now.');const e=G.tradeOffer(g,me,Math.trunc(+b.to),b.give,b.get,undefined,b.counter);if(e)return err(e);
+   const t=g.trades[g.trades.length-1];if(room.players[t.to].bot)botTrade(room,t.id);break}
+  case 'tradeAccept':{if(!g)return err('Not now.');const e=G.tradeAccept(g,me,b.id);if(e)return err(e);break}
+  case 'tradeDecline':{if(!g)return err('Not now.');const e=G.tradeDecline(g,me,b.id);if(e)return err(e);break}
+  case 'dev':{if(!room.players[me].dev||!g)return err('Not allowed.');
+   if(b.op==='reset'){room.g=G.newGame(room.players,room.rules);broadcast(room);ensureTurn(room);return send(res,200,{ok:1})}
+   const ev=[],e=G.dev(g,ev,b);if(e)return err(e);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
+  case 'leave':{const lv=room.players[me];
+   if(!room.started)room.players.splice(me,1);else lv.bot=true;
+   const humans=room.players.filter(p=>!p.bot);
+   if(!humans.length){send(res,200,{ok:1});return removeRoom(room)}
+   if(lv.pid===room.hostPid)room.hostPid=humans[0].pid;
+   break}
+  default:return err('Unknown action.')}
+ broadcast(room);ensureTurn(room);send(res,200,{ok:1})}
+function events(req,res,u){const room=rooms.get((u.searchParams.get('code')||'').toUpperCase()),pid=u.searchParams.get('pid'),pl=room&&pid&&room.players.find(p=>p.pid===pid);
+ if(!pl)return send(res,404,{error:'gone'});
+ res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});
+ res.write('retry: 2000\n\n');const c={res,pid};room.clients.push(c);pl.afk=false;room.last=Date.now();
+ req.on('close',()=>{room.clients=room.clients.filter(x=>x!==c);if(rooms.has(room.code)){broadcast(room);ensureTurn(room)}});
+ broadcast(room);ensureTurn(room)}
+function serveStatic(p,res){let f=p==='/'?'/index.html':decodeURIComponent(p);const fp=path.join(PUB,path.normalize(f));
+ if(!fp.startsWith(PUB))return send(res,403,{error:'Forbidden'});
+ fs.readFile(fp,(e,d)=>{if(e){fs.readFile(path.join(PUB,'index.html'),(e2,d2)=>{if(e2)return send(res,404,{error:'Not found'});res.writeHead(200,{'Content-Type':MIME['.html']});res.end(d2)});return}
+  res.writeHead(200,{'Content-Type':MIME[path.extname(fp)]||'application/octet-stream','Cache-Control':'no-cache'});res.end(d)})}
+const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://x');
+ if(req.method==='GET'&&u.pathname==='/healthz'){res.end('ok');return}
+ if(req.method==='GET'&&u.pathname==='/api/events')return events(req,res,u);
+ if(req.method==='POST'&&u.pathname==='/api/create')return await create(req,res);
+ if(req.method==='POST'&&u.pathname==='/api/join')return await join(req,res);
+ if(req.method==='POST'&&u.pathname==='/api/act')return await actH(req,res);
+ if(req.method==='GET')return serveStatic(u.pathname,res);
+ send(res,404,{error:'Not found'})}catch(e){console.error(e);try{send(res,500,{error:'Server error'})}catch(_){}}});
+setInterval(()=>{const now=Date.now();for(const room of rooms.values()){
+ for(const c of room.clients){try{c.res.write(': ping\n\n')}catch(e){}}
+ if(!room.clients.length&&now-room.last>3*3600*1000)removeRoom(room)}},20000);
+if(require.main===module)server.listen(PORT,()=>console.log('Tassie Rich listening on '+PORT));
+module.exports=server;
