@@ -13,14 +13,16 @@ const RAR=[["Mil-Spec","#4b69ff",7992],["Restricted","#8847ff",1598],["Classifie
 const MB=[[["MP7 | Cirrus",20],["MAC-10 | Heat",25],["SG 553 | Pulse",30],["Five-SeveN | Fowl Play",35]],[["M4A4 | Buzz Kill",75],["Desert Eagle | Ocean Drive",80],["AWP | Neo-Noir",90],["Glock-18 | Fade",120]],[["AK-47 | Redline",140],["M4A1-S | Cyrex",150],["USP-S | Neo-Noir",160]],[["AK-47 | Asiimov",260],["AWP | Hyper Beast",300],["M4A4 | Howl",400]],[["Karambit | Doppler",650],["Sport Gloves | Pandora's Box",750],["Butterfly Knife | Fade",900]]];
 function rItem(){let r=rnd(10000),k=0;while(k<4&&r>=RAR[k][2]){r-=RAR[k][2];k++}const it=MB[k][rnd(MB[k].length)];return{n:it[0],v:it[1],c:RAR[k][1],rn:RAR[k][0]}}
 const TC=[
-[["Pocket money in an old Driza-Bone",{c:20}],["Pademelon returns your wallet",{c:30}],["Sold a trailer of firewood",{c:40}],["Parking fine in Salamanca",{c:-20}],["Scallop pie goes cold, you buy another",{c:-30}],["Possum chews through the ute wiring",{c:-40}],["Puggsy nicks your ute again",{c:-30}],["Puggsy returns your ute with a full tank",{c:30}]],
-[["Raffle win at the footy",{c:80}],["Abalone side hustle",{c:100}],["Ute needs a new tyre",{c:-80}],["Huon flood clean-up",{c:-100}],["Mates owe you a carton",{c:90}],["Speeding fine on the Midland Hwy",{c:-90}]],
-[["Power bill refund",{c:180}],["Wine tour tips",{c:220}],["Tourist hits your ute on the Tasman Hwy",{c:-180}],["Devil gets into the shed",{c:-220}],["Leatherwood honey sells out",{c:200}],["Council rates catch up with you",{c:-200}]],
-[["Crayfish boat comes in",{c:400}],["Your birthday: every player chips in $100",{each:100}],["Bushfire season, insurance won't cover it",{c:-350}],["Caught at the border with an apple. Go to Gaol",{jail:1}],["Puggsy names you as his getaway driver. Go to Gaol",{jail:1}],["Spirit of Tasmania gets you home early. Advance to Start",{go:1}],["Shout the whole pub: pay $100 to each player",{each:-100}]],
+[["Pocket money in an old Driza-Bone",{c:20}],["Pademelon returns your wallet",{c:30}],["Sold a trailer of firewood",{c:40}],["Parking fine in Salamanca",{c:-20}],["Scallop pie goes cold, you buy another",{c:-30}],["Possum chews through the ute wiring",{c:-40}],["Puggsy nicks your ute again",{c:-30}],["Puggsy returns your ute with a full tank",{c:30}],["Tax refund lands and it is actually correct",{c:20}],["Consultancy gig: you told a mate to 'just add a deck'",{c:25}],["Second prize at the Agfest best-groomed sheep (you entered the sheep)",{c:10}],["You sell your Tassie Salmon shares right before the pen collapses",{c:50}],["Bulk-billing clinic is now a $50 gap fee",{c:-50}],["School asks for a 'voluntary' contribution. Again",{c:-50}],["Your birthday: the Hadspen pub chips in $10 each",{each:10}]],
+[["Raffle win at the footy",{c:80}],["Abalone side hustle",{c:100}],["Ute needs a new tyre",{c:-80}],["Huon flood clean-up",{c:-100}],["Mates owe you a carton",{c:90}],["Speeding fine on the Midland Hwy",{c:-90}],["Holiday fund matures: you can finally afford the Bruny ferry",{c:100}],["Life insurance matures. The funeral director looks very sad",{c:100}],["Great-aunt in Evandale leaves you $100 and a cat",{c:100}],["Ambulance ride down from Cradle Mountain",{c:-100}]],
+[["Power bill refund",{c:180}],["Wine tour tips",{c:220}],["Tourist hits your ute on the Tasman Hwy",{c:-180}],["Devil gets into the shed",{c:-220}],["Leatherwood honey sells out",{c:200}],["Council rates catch up with you",{c:-200}],["Bank error in your favour. The teller just shrugs",{c:200}],["Council makes you fix the road outside every property you own: $40 per house, $115 per hotel",{rep:[40,115]}],["Puggsy's mate owes you a favour. Keep this card to get out of Risdon free",{free:1}]],
+[["Crayfish boat comes in",{c:400}],["Your birthday: every player chips in $100",{each:100}],["Bushfire season, insurance won't cover it",{c:-350}],["Caught at the border with an apple. Go to Gaol",{jail:1}],["Puggsy names you as his getaway driver. Go to Gaol",{jail:1}],["Spirit of Tasmania gets you home early. Advance to Start and have a spin",{go:1}],["Shout the whole pub: pay $100 to each player",{each:-100}]],
 [["You found a living thylacine!",{c:1000}],["The pokies eat your whole pay packet",{c:-600}],["Hobart land boom: you bought in 1998",{c:800}],["Ute swept off the Bridgewater Causeway",{c:-500}]]];
-const tcEff=e=>e.c>0?'Collect $'+e.c:e.c<0?'Pay $'+(-e.c):e.each>0?'Collect $'+e.each+' from each player':e.each<0?'Pay $'+(-e.each)+' to each player':e.jail?'Go to Gaol':'Advance to Start';
-const tcGood=e=>e.c>0||e.each>0||!!e.go;
-function tcPick(){let r=Math.floor(Math.random()*10000),k=0;while(k<4&&r>=RAR[k][2]){r-=RAR[k][2];k++}const c=TC[k][Math.floor(Math.random()*TC[k].length)];return{n:c[0],e:c[1],k,c:RAR[k][1],rn:RAR[k][0]}}
+const tcEff=e=>e.free?'Get Out of Risdon Free card':e.rep?'Pay $'+e.rep[0]+' per house, $'+e.rep[1]+' per hotel':e.c>0?'Collect $'+e.c:e.c<0?'Pay $'+(-e.c):e.each>0?'Collect $'+e.each+' from each player':e.each<0?'Pay $'+(-e.each)+' to each player':e.jail?'Go to Gaol':'Advance to Start and have a spin';
+const tcGood=e=>e.c>0||e.each>0||!!e.go||!!e.free;
+function tcFill(){let r=Math.floor(Math.random()*10000),k=0;while(k<4&&r>=RAR[k][2]){r-=RAR[k][2];k++}const c=TC[k][Math.floor(Math.random()*TC[k].length)];return{n:c[0],e:c[1],k,c:RAR[k][1],rn:RAR[k][0]}}
+function tcPick(){const all=[];TC.forEach((t,k)=>t.forEach(c=>all.push([k,c])));const[k,c]=all[Math.floor(Math.random()*all.length)];return{n:c[0],e:c[1],k,c:RAR[k][1],rn:RAR[k][0]}}
+function tcPickOld(){let r=Math.floor(Math.random()*10000),k=0;while(k<4&&r>=RAR[k][2]){r-=RAR[k][2];k++}const c=TC[k][Math.floor(Math.random()*TC[k].length)];return{n:c[0],e:c[1],k,c:RAR[k][1],rn:RAR[k][0]}}
 
 const RT={1:[2,10,30,90,160,250],3:[4,20,60,180,320,450],6:[6,30,90,270,400,550],8:[6,30,90,270,400,550],9:[8,40,100,300,450,600],11:[10,50,150,450,625,750],13:[10,50,150,450,625,750],14:[12,60,180,500,700,900],16:[14,70,200,550,750,950],18:[14,70,200,550,750,950],19:[16,80,220,600,800,1000],21:[18,90,250,700,875,1050],23:[18,90,250,700,875,1050],24:[20,100,300,750,925,1100],26:[22,110,330,800,975,1150],27:[22,110,330,800,975,1150],29:[24,120,360,850,1025,1200],31:[26,130,390,900,1100,1275],32:[26,130,390,900,1100,1275],34:[28,150,450,1000,1200,1400],37:[35,175,500,1100,1300,1500],39:[50,200,600,1400,1700,2000]};
 const BC={br:50,lb:50,pk:100,or:100,rd:150,yl:150,gr:200,bl:200};
@@ -33,7 +35,7 @@ BC.tl=50;BC.cg=150;
  const f=p=>{let lo=pts[0],hi=pts[pts.length-1];for(const q of pts)if(q[0]<=p)lo=q;for(const q of pts)if(q[0]>=p){hi=q;break}
   if(lo[0]===hi[0])return lo[1].slice();const t=(p-lo[0])/(hi[0]-lo[0]);return lo[1].map((v,k)=>{const x=v+(hi[1][k]-v)*t;return k?Math.round(x/5)*5:Math.round(x)})};
  [40,42,45,46,47,48,49,50,51,52].forEach(i=>{RT[i]=f(T[i][2])})}
-const LOOP={std:Array.from({length:40},(_,i)=>i),big:[0,1,4,3,2,40,5,48,51,7,52,49,10, 11,13,12,42,14,15,16,17,18,43,19,20, 21,22,23,44,24,25,50,45,28,27,29,30, 31,32,33,46,34,35,37,36,47,38,39],
+const LOOP={std:[0,1,4,3,2].concat(Array.from({length:35},(_,i)=>i+5)),big:[0,1,4,3,2,40,5,48,51,7,52,49,10, 11,13,12,42,14,15,16,17,18,43,19,20, 21,22,23,44,24,25,50,45,28,27,29,30, 31,32,33,46,34,35,37,36,47,38,39],
  quick:[0,1,7,3,5,6, 10,9,11,12,14,4, 20,16,17,19,15,21, 30,24,22,37,38,39],
  grand:[0,1,2,3,4,5,6,7, 10,9,11,12,14,15,16,17, 20,19,21,22,24,25,27,28, 30,29,31,33,34,37,38,39]};
 const LIDX={},NXT={};for(const m in LOOP){LIDX[m]={};NXT[m]={};LOOP[m].forEach((t,k)=>{LIDX[m][t]=k;NXT[m][t]=LOOP[m][(k+1)%LOOP[m].length]})}
@@ -57,9 +59,9 @@ function newGame(list,rules){return{rules,players:list.map(p=>({name:p.name,colo
 function log(g,m){g.log.unshift(m);if(g.log.length>30)g.log.length=30}
 const full=(g,o,grp)=>T.every((t,i)=>t[3]!==grp||!onMap(g,i)||(g.own[i]&&g.own[i].o===o));
 const count=(g,o,ty)=>{let n=0;T.forEach((t,i)=>{if(t[1]===ty&&g.own[i]&&g.own[i].o===o)n++});return n};
-function rent(g,i){const t=T[i],w=g.own[i],s=g.dice[0]+g.dice[1];let r;if(w.m)return 0;
- if(t[1]==='t')r=[25,50,100,200][count(g,w.o,'t')-1];
- else if(t[1]==='u')r=s*(count(g,w.o,'u')>1?10:4);
+function rent(g,i,o){const t=T[i],w=g.own[i],s=o&&o.s||g.dice[0]+g.dice[1];let r;if(w.m)return 0;
+ if(t[1]==='t')r=[25,50,100,200][count(g,w.o,'t')-1]*(o&&o.rx||1);
+ else if(t[1]==='u')r=s*(o&&o.u10?10:count(g,w.o,'u')>1?10:4);
  else{const R=RT[i];r=w.l?R[w.l]:R[0]*(g.rules.fullSetDouble&&full(g,w.o,t[3])?2:1)}
  return Math.max(1,Math.round(r*g.rules.rentMult))}
 const bcost=i=>BC[T[i][3]];
@@ -170,7 +172,7 @@ function netWorth(g,i){const p=g.players[i];let v=p.cash;for(const k of Object.k
 function limitEnd(g){const L=g.rules.turnLimit;if(!L||g.over)return;const alive=g.players.filter(p=>!p.out).length;if((g.tn||0)<L*alive)return;
  let best=-Infinity,bi=-1;g.players.forEach((p,i)=>{if(p.out)return;const v=netWorth(g,i);if(v>best){best=v;bi=i}});
  if(bi<0)return;g.over=true;g.winner=g.players[bi].name;log(g,'Turn limit reached. '+g.winner+' wins with $'+best+' in cash and property.')}
-function endTurn(g){if(g.over)return;g.tn=(g.tn||0)+1;limitEnd(g);if(g.over)return;let n=0;do{g.cur=(g.cur+1)%g.players.length;n++}while(g.players[g.cur].out&&n<20);g.dbl=0;const q=g.players[g.cur];g.phase=q&&q.jail>0&&q.pos===10?'jail':'roll';g.pending=null;g.gamble=false;g.spin=false}
+function endTurn(g){if(g.over)return;if(g.pending!=null&&!g.own[g.pending]&&!g.auction&&g.rules.auctions!==false){const i=g.pending;g.pending=null;startAuction(g,i)}g.tn=(g.tn||0)+1;limitEnd(g);if(g.over)return;let n=0;do{g.cur=(g.cur+1)%g.players.length;n++}while(g.players[g.cur].out&&n<20);g.dbl=0;const q=g.players[g.cur];g.phase=q&&q.jail>0&&q.pos===10?'jail':'roll';g.pending=null;g.gamble=false;g.spin=false}
 function endOrAgain(g){const p=g.players[g.cur];if(g.dbl>0&&!p.jail&&!p.out&&!g.over){g.phase='roll';g.pending=null;return}endTurn(g)}
 const SLOT_PAY=[1000,50,100,200,300];
 function slotRoll(){const r=Math.random(),R=n=>1+rnd(4);let sym=-1,pay=0;
@@ -184,6 +186,13 @@ function slotRoll(){const r=Math.random(),R=n=>1+rnd(4);let sym=-1,pay=0;
 const BAC=[['00.00',8,1],['00.02',9,1],['00.05',8,1],['00.06',20,0],['00.08',22,0],['00.12',18,0],['00.20',15,0]];
 function breathRoll(){let r=Math.random()*100;for(const b of BAC){if(r<b[1])return{bac:b[0],pass:!!b[2]};r-=b[1]}return{bac:'00.20',pass:false}}
 const warp=(g,p,ev,to)=>{p.pos=to;ev.push({t:'warp',p:g.players.indexOf(p),to})};
+const LP=g=>LOOP[mapOf(g)];
+function advTo(g,p,ev,auto,d,to,o){if(to==null||!onMap(g,to))return;const a=LIDX[mapOf(g)][p.pos],b=LIDX[mapOf(g)][to];
+ if(b<=a){p.cash+=g.rules.goSalary;log(g,p.name+' passes Start and collects $'+g.rules.goSalary)}
+ warp(g,p,ev,to);land(g,p,ev,auto,d+1,o)}
+function nearest(g,p,ty){const L=LP(g),a=LIDX[mapOf(g)][p.pos];for(let k=1;k<=L.length;k++){const i=L[(a+k)%L.length];if(T[i][1]===ty)return i}return null}
+function repairs(g,p,h,ho){let a=0;Object.keys(g.own).forEach(i=>{const w=g.own[i];if(w.o===g.players.indexOf(p)&&T[i][1]==='p'&&w.l)a+=w.l>=5?ho:w.l*h});log(g,p.name+(a?' pays $'+a+' in repairs':' owns no buildings, so repairs cost nothing'));if(a)pay(g,p,null,a)}
+const free=(g,p)=>{p.jf=(p.jf||0)+1;log(g,p.name+' keeps a Get Out of Risdon Free card')};
 const CARDS=[
  ["Your payment is finally approved after 3 hours on hold. Collect $100.",(g,p)=>{p.cash+=100}],
  ["Baby bonus claimed for the 5th time. Collect $100.",(g,p)=>{p.cash+=100}],
@@ -201,7 +210,19 @@ const CARDS=[
  ["Caught claiming single parent payment from 4 addresses. Go to Risdon.",(g,p,ev)=>{warp(g,p,ev,10);p.jail=1}],
  ["Puggsy borrows your ute and the cops blame you. Go to Risdon.",(g,p,ev)=>{warp(g,p,ev,10);p.jail=1}],
  ["Puggsy shouts you a pie to say sorry for the ute. Collect $40.",(g,p)=>{p.cash+=40}],
- ["Family Tax Benefit lands early. Advance to Start.",(g,p,ev,auto,d)=>{warp(g,p,ev,0);p.cash+=g.rules.goSalary;land(g,p,ev,auto,d+1)}]];
+ ["Family Tax Benefit lands early. Advance to Start and have a spin.",(g,p,ev,auto,d)=>{warp(g,p,ev,0);p.cash+=g.rules.goSalary;land(g,p,ev,auto,d+1)}],
+ ["Centrelink wants to see you in person at head office. Advance to Hobart. If you pass Start, collect salary.",(g,p,ev,auto,d)=>advTo(g,p,ev,auto,d,39)],
+ ["Your appointment has been moved to the Bruny Island ferry queue. Advance to Bruny Island. If you pass Start, collect salary.",(g,p,ev,auto,d)=>advTo(g,p,ev,auto,d,24)],
+ ["Mandatory job interview at the Nut in Stanley. Advance to Stanley. If you pass Start, collect salary.",(g,p,ev,auto,d)=>advTo(g,p,ev,auto,d,11)],
+ ["Work-for-the-dole placement starts across town. Advance to the nearest Public Transport. If owned, pay the owner double rent.",(g,p,ev,auto,d)=>advTo(g,p,ev,auto,d,nearest(g,p,'t'),{rx:2})],
+ ["The bus is 40 minutes late but it is definitely coming. Advance to the nearest Public Transport. If owned, pay the owner double rent.",(g,p,ev,auto,d)=>advTo(g,p,ev,auto,d,nearest(g,p,'t'),{rx:2})],
+ ["Your power gets cut off over a $4 overdue bill. Advance to the nearest Utility. If owned, roll the dice and pay the owner 10 times the roll.",(g,p,ev,auto,d)=>{const x=1+rnd(6),y=1+rnd(6);log(g,p.name+' rolls '+(x+y)+' for the utility');advTo(g,p,ev,auto,d,nearest(g,p,'u'),{u10:1,s:x+y})}],
+ ["Dividend arrives from your $2 of Tassie Salmon shares. Collect $50.",(g,p)=>{p.cash+=50}],
+ ["A kind caseworker writes you a letter of good character. Keep this card to get out of Risdon free.",(g,p)=>free(g,p)],
+ ["Housing inspection: fix up every property you own. Pay $25 per house and $100 per hotel.",(g,p)=>repairs(g,p,25,100)],
+ ["Pinged for doing 63 in a 60 zone on the Bass Highway. Pay $15.",(g,p)=>pay(g,p,null,15)],
+ ["Mandatory interview on the mainland. Take the first Public Transport after Start. If you pass Start, collect salary.",(g,p,ev,auto,d)=>{advTo(g,p,ev,auto,d,LP(g).find(i=>T[i][1]==='t'))}],
+ ["You are elected chairman of the Launceston footy club. Pay each player $50.",(g,p)=>{g.players.forEach(o=>{if(o!==p&&!o.out&&!p.out)pay(g,p,o,50)})}]];
 const NATURE=[
  ["A pademelon steals your sandwich at Cradle Mountain. Pay $20.",(g,p)=>pay(g,p,null,20)],
  ["You spot a platypus in the Mersey River and the tourists tip you. Collect $60.",(g,p)=>{p.cash+=60}],
@@ -218,7 +239,14 @@ const NATURE=[
  ["Rain on the Tarkine. More rain. Pay $25 for a raincoat.",(g,p)=>pay(g,p,null,25)],
  ["A wedge-tailed eagle swoops and takes your hat. Pay $10.",(g,p)=>pay(g,p,null,10)],
  ["You pay $60 for a whale watching cruise and see nothing but fog.",(g,p)=>pay(g,p,null,60)],
- ["The rangers love your work. Advance to Start.",(g,p,ev,auto,d)=>{warp(g,p,ev,0);p.cash+=g.rules.goSalary;land(g,p,ev,auto,d+1)}]];
+ ["The rangers love your work. Advance to Start.",(g,p,ev,auto,d)=>{warp(g,p,ev,0);p.cash+=g.rules.goSalary;land(g,p,ev,auto,d+1)}],
+ ["A ranger you once helped writes you a glowing character reference. Keep this card to get out of Risdon free.",(g,p)=>free(g,p)],
+ ["A storm drops a tree on every roof you own. Pay $40 per house and $115 per hotel.",(g,p)=>repairs(g,p,40,115)],
+ ["The parks refund gets processed twice. Bank error in your favour. Collect $200.",(g,p)=>{p.cash+=200}],
+ ["Tiger snake bite at Lake St Clair. Doctor's fee, pay $50.",(g,p)=>pay(g,p,null,50)],
+ ["You slip on Mount Wellington and take the ambulance down. Pay $100.",(g,p)=>pay(g,p,null,100)],
+ ["Your great-uncle the ranger leaves you $100 and his hat. Collect $100.",(g,p)=>{p.cash+=100}],
+ ["Your birthday: the campground sings and each player gives you $10.",(g,p)=>{g.players.forEach(o=>{if(o!==p&&!o.out)pay(g,o,p,10)})}]];
 function drawNature(g,p,ev,auto,d,idx){const c=NATURE[idx>=0&&idx<NATURE.length?idx:rnd(NATURE.length)];ev.push({t:'card',p:g.players.indexOf(p),text:c[0],deck:'nature'});log(g,p.name+': '+c[0]);c[1](g,p,ev,auto,d)}
 function doSlot(g,p,ev){const s=slotRoll();ev.push({t:'slot',p:g.players.indexOf(p),res:s.res,grid:s.grid,pay:s.pay});p.cash+=s.pay;log(g,p.name+' wins $'+s.pay+' on the pokies')}
 const SUITS=['clubs','spades','hearts','diamonds'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],PICKS=['red','black','clubs','spades','hearts','diamonds'];
@@ -242,16 +270,18 @@ function doBox(g,p,ev,auto,d){const t=tcPick(),e=t.e,eff=tcEff(e);
  ev.push({t:'case',p:g.players.indexOf(p),kind:'box',title:'Mystery Box',win:{n:t.n,c:t.c,rn:t.rn,eff,good:tcGood(e),ef:e}});
  log(g,p.name+' opens a '+t.rn+' treasure: '+t.n+' ('+eff+')');
  if(e.c>0)p.cash+=e.c;else if(e.c<0)pay(g,p,null,-e.c);
+ else if(e.rep)repairs(g,p,e.rep[0],e.rep[1]);
+ else if(e.free)free(g,p);
  else if(e.each)g.players.forEach(o=>{if(o!==p&&!o.out&&!p.out){if(e.each>0)pay(g,o,p,e.each);else pay(g,p,o,-e.each)}});
  else if(e.jail){warp(g,p,ev,10);p.jail=1}
  else if(e.go){warp(g,p,ev,0);p.cash+=g.rules.goSalary;land(g,p,ev,auto,(d||0)+1)}}
 function drawCard(g,p,ev,auto,d,idx){const c=CARDS[idx>=0&&idx<CARDS.length?idx:rnd(CARDS.length)];ev.push({t:'card',p:g.players.indexOf(p),text:c[0]});log(g,p.name+': '+c[0]);c[1](g,p,ev,auto,d)}
-function land(g,p,ev,auto,d){d=d||0;if(p.out)return;const pi=g.players.indexOf(p),i=p.pos,t=T[i];if(!t)return;
+function land(g,p,ev,auto,d,o){d=d||0;if(p.out)return;const pi=g.players.indexOf(p),i=p.pos,t=T[i];if(!t)return;
  if('ptu'.includes(t[1])){const w=g.own[i];
   if(!w){if(auto){if(p.cash>=t[2]+120)buy(g,p);else startAuction(g,i)}
    else{g.pending=i;if(p.cash<t[2])log(g,p.name+" can't afford "+t[0]+' yet. Raise cash or send it to auction.')}}
-  else if(w.o!==pi){const r=rent(g,i),o=g.players[w.o];
-   if(!r)log(g,p.name+' pays no rent on '+t[0]+' (mortgaged)');else{log(g,p.name+' pays $'+r+' to '+o.name);pay(g,p,o,r)}}}
+  else if(w.o!==pi){const r=rent(g,i,o),ow=g.players[w.o];
+   if(!r)log(g,p.name+' pays no rent on '+t[0]+' (mortgaged)');else{log(g,p.name+' pays $'+r+' to '+ow.name+(o&&o.rx?' (double rent)':o&&o.u10?' (10 times the dice)':''));pay(g,p,ow,r)}}}
  else if(t[1]==='x'){log(g,p.name+' pays $'+t[2]+' ('+t[0]+')');pay(g,p,null,t[2])}
  else if(t[1]==='y'){const a=Math.max(0,Math.round(p.cash*.1));log(g,p.name+' pays $'+a+' (PAYG Instalment)');pay(g,p,null,a)}
  else if(t[1]==='g'){const b=breathRoll();ev.push({t:'breath',p:pi,bac:b.bac,pass:b.pass});if(b.pass)log(g,p.name+' blows '+b.bac+' on the breath test and walks free');else{log(g,p.name+' blows '+b.bac+' and is sent to Risdon');warp(g,p,ev,10);p.jail=1}}
@@ -325,7 +355,10 @@ function doJailRoll(g,pi,ev,auto){const p=g.players[pi];if(g.over||g.cur!==pi||g
 function doJailPay(g,pi,ev){const p=g.players[pi];if(g.over||g.cur!==pi||g.phase!=='jail'||!inRisdon(p))return 'Not now.';if(g.auction)return 'Wait for the auction to finish.';
  if(p.cash<50)return 'You need $50. Mortgage a property or sell houses first.';
  p.cash-=50;p.jail=0;p.jt=0;log(g,p.name+' pays $50 and leaves Risdon');ev.push({t:'jail',p:pi,m:'pays $50 and walks out of Risdon.',ok:1});endTurn(g);return null}
-function doJailAuto(g,ev){const pi=g.cur,p=g.players[pi];if(p.cash>=300)doJailPay(g,pi,ev);else{g.phase='jail';doJailRoll(g,pi,ev,true)}}
+function doJailFree(g,pi,ev){const p=g.players[pi];if(g.over||g.cur!==pi||g.phase!=='jail'||!inRisdon(p))return 'Not now.';if(g.auction)return 'Wait for the auction to finish.';
+ if(!(p.jf>0))return "You don't have a Get Out of Risdon Free card.";
+ p.jf--;p.jail=0;p.jt=0;g.phase='roll';log(g,p.name+' plays a Get Out of Risdon Free card');ev.push({t:'jail',p:pi,m:'plays a Get Out of Risdon Free card and walks out. Roll the dice!',ok:1});return null}
+function doJailAuto(g,ev){const pi=g.cur,p=g.players[pi];if(p.jf>0){doJailFree(g,pi,ev);if(g.phase==='roll'){doRoll(g,ev,true);return}}if(p.cash>=300)doJailPay(g,pi,ev);else{g.phase='jail';doJailRoll(g,pi,ev,true)}}
 function autoPlay(g,ev){if(g.over)return;const pi=g.cur,p=g.players[pi];
  if(g.phase==='jail'){doJailAuto(g,ev);return}
  if(g.phase==='gamble'){g.gamble=false;g.phase='act'}
@@ -345,4 +378,4 @@ function doBuild(g,pi,i){const p=g.players[pi];i=+i;
  p.cash-=c;w.l++;log(g,p.name+' builds '+(w.l===5?'a hotel':'a house')+' on '+T[i][0]+' (-$'+c+')');sweep(g);return null}
 function doSpin(g,pi,ev){if(g.over||g.cur!==pi||g.phase!=='spin')return 'Not now.';g.spin=false;g.phase='act';doSlot(g,g.players[pi],ev);return null}
 function animMs(ev){let m=0;for(const e of ev){m+=e.t==='roll'?1500:e.t==='move'?e.n*120+300:e.t==='warp'?500:e.t==='jail'?900:e.t==='card'?3200:e.t==='case'?8800:e.t==='slot'?5200:e.t==='breath'?9000:e.t==='visit'?3300:e.t==='gamble'?4200:0}return m}
-module.exports={netWorth,autoSettle,doJailRoll,doJailPay,endOrAgain,doSpin,dev,CARDS,T,KN,COLORS,BOT_NAMES,DEFAULT_RULES,cleanRules,newGame,rent,doRoll,doBuild,buy,endTurn,animMs,log,bcost,doGamble,skipGamble,doMortgage,doUnmortgage,doSellHouse,doSettle,doBankrupt,startAuction,declineBuy,auctionBid,botAuction,auctionSettle,tradeOffer,tradeAccept,tradeDecline,botTradeReply,autoPlay,liquidate,RIDE_MAX,mval,umcost};
+module.exports={doJailFree,netWorth,autoSettle,doJailRoll,doJailPay,endOrAgain,doSpin,dev,CARDS,T,KN,COLORS,BOT_NAMES,DEFAULT_RULES,cleanRules,newGame,rent,doRoll,doBuild,buy,endTurn,animMs,log,bcost,doGamble,skipGamble,doMortgage,doUnmortgage,doSellHouse,doSettle,doBankrupt,startAuction,declineBuy,auctionBid,botAuction,auctionSettle,tradeOffer,tradeAccept,tradeDecline,botTradeReply,autoPlay,liquidate,RIDE_MAX,mval,umcost};

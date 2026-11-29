@@ -1,0 +1,10 @@
+{
+  "name": "tassie-rich",
+  "version": "1.0.0",
+  "description": "Tassie Rich: a Tasmania-themed Monopoly-style game you can play online with friends",
+  "main": "server.js",
+  "scripts": {"start": "node server.js", "test": "node test/fuzz.js && node test/smoke.js"},
+  "engines": {"node": ">=18"},
+  "license": "UNLICENSED",
+  "private": true
+}

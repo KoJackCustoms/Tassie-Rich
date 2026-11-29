@@ -16,7 +16,7 @@ function uniqueName(room,n){let b=n||'Player',x=b,k=2;while(room.players.some(p=
 function addPlayer(room,name,bot){const p={pid:bot?null:newPid(),name:uniqueName(room,name),color:G.COLORS.find(c=>!room.players.some(p=>p.color===c)),icon:(()=>{const fr=[0,1,2,3,4,5,6,7].filter(i=>!room.players.some(q=>q.icon===i));const a=fr.length?fr:[0,1,2,3,4,5,6,7];return a[Math.floor(Math.random()*a.length)]})(),bot:!!bot,afk:false,dev:!bot&&name===DEV_NAME};room.players.push(p);return p}
 function viewG(room){const g=room.g;if(!g)return null;
  const own={};for(const i of Object.keys(g.own))own[i]={o:g.own[i].o,l:g.own[i].l,m:!!g.own[i].m,r:G.rent(g,+i)};
- return{rules:g.rules,players:g.players.map((p,i)=>({name:p.name,color:p.color,icon:room.players[i].icon,bot:room.players[i].bot,connected:isConn(room,room.players[i]),cash:p.cash,pos:p.pos,jail:p.jail,jt:p.jt||0,out:p.out,debt:!!p.debt})),
+ return{rules:g.rules,players:g.players.map((p,i)=>({name:p.name,color:p.color,icon:room.players[i].icon,bot:room.players[i].bot,connected:isConn(room,room.players[i]),cash:p.cash,pos:p.pos,jail:p.jail,jt:p.jt||0,jf:p.jf||0,out:p.out,debt:!!p.debt})),
   own,cur:g.cur,dice:g.dice,phase:g.phase,pending:g.pending,log:g.log,over:g.over,winner:g.winner,gs:g.phase==='gamble'&&g.gs?{n:g.gs.n,bet:g.gs.bet}:null,
   auction:g.auction?{tile:g.auction.tile,bid:g.auction.bid,lead:g.auction.lead,left:Math.max(0,g.auction.ends-Date.now())}:null,ch:g.ch||[],tn:g.tn||0,trades:g.trades,th:Object.values(g.th||{}),dbl:g.dbl||0,
   dr:Object.entries(room.drafts||{}).filter(([k,v])=>v&&Date.now()-v.t<25000).map(([k,v])=>({from:+k,to:v.to,age:Date.now()-v.t})),
@@ -35,7 +35,7 @@ function botTrade(room,id){setTimeout(()=>{const g=room.g;if(!g||g.over||!rooms.
 function ensureTurn(room,extra){clearTimeout(room.timer);const g=room.g;if(!room.started||!g||g.over)return;
  if(g.auction){room.timer=setTimeout(()=>auctionTick(room),600+(extra||0));return}
  const idx=g.cur,pl=room.players[idx];if(!(pl.bot||!isConn(room,pl)))return;
- room.timer=setTimeout(()=>autoTurn(room,idx),((pl.bot||pl.afk)?1100:15000)+(extra||0))}
+ room.timer=setTimeout(()=>autoTurn(room,idx),((pl.bot||pl.afk)?1100:15000)+(extra||0)+Math.max(0,(room.holdUntil||0)-Date.now()))}
 function autoTurn(room,idx){const g=room.g;if(!g||g.over||g.cur!==idx)return;const pl=room.players[idx];if(!(pl.bot||!isConn(room,pl)))return;
  if(!pl.bot)pl.afk=true;const ev=[];G.autoPlay(g,ev);room.last=Date.now();broadcast(room,ev);ensureTurn(room,G.animMs(ev))}
 function removeRoom(room){clearTimeout(room.timer);for(const c of room.clients){try{c.res.end()}catch(e){}}rooms.delete(room.code);try{clearTimeout(saveT.get(room.code));saveT.delete(room.code)}catch(e){}if(saveOk)try{fs.unlinkSync(saveFile(room.code))}catch(e){}}
@@ -64,7 +64,7 @@ async function actH(req,res){const b=await body(req),room=rooms.get(String(b.cod
   case 'removeBot':{if(!isHost||room.started)return err('Not now.');const p=room.players[+b.idx];if(!p||!p.bot)return err('Not a bot.');room.players.splice(+b.idx,1);break}
   case 'start':{if(!isHost||room.started)return err('Not now.');if(room.players.length<2)return err('You need at least 2 players.');
    for(let i=room.players.length-1;i>0&&!process.env.NO_SHUFFLE;i--){const j=Math.floor(Math.random()*(i+1));[room.players[i],room.players[j]]=[room.players[j],room.players[i]]}
-   room.started=true;room.g=G.newGame(room.players,room.rules);room.players.forEach(p=>p.afk=false);break}
+   room.started=true;room.g=G.newGame(room.players,room.rules);room.holdUntil=process.env.NO_SHUFFLE?0:Date.now()+8000;room.players.forEach(p=>p.afk=false);break}
   case 'lobby':{if(!isHost||!room.started||!room.g.over)return err('Not now.');room.started=false;room.g=null;clearTimeout(room.timer);break}
   case 'roll':{if(!g||g.over||g.cur!==me||g.phase!=='roll'||g.auction)return err('Not now.');const ev=[],e=G.doRoll(g,ev,false);if(e)return err(e);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
   case 'buy':{if(!g||g.over||g.cur!==me||g.phase!=='buy'||g.pending==null)return err('Not now.');G.buy(g,g.players[me]);g.phase='act';break}
@@ -74,7 +74,7 @@ async function actH(req,res){const b=await body(req),room=rooms.get(String(b.cod
   case 'gamble':{if(!g)return err('Not now.');const ev=[],e=G.doGamble(g,me,ev,b.bet,b.pick);if(e)return err(e);room.gd=null;broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
   case 'skipGamble':{if(!g)return err('Not now.');room.gd=null;const e=G.skipGamble(g,me);if(e)return err(e);break}
   case 'end':{if(!g||g.over||g.cur!==me||g.phase!=='act')return err('Not now.');if(g.auction)return err('Wait for the auction to finish.');room.gd=null;G.endOrAgain(g);break}
-  case 'jailRoll':case 'jailPay':{if(!g)return err('Not now.');const ev=[],e=(b.type==='jailRoll'?G.doJailRoll:G.doJailPay)(g,me,ev,false);if(e)return err(e);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
+  case 'jailRoll':case 'jailPay':case 'jailFree':{if(!g)return err('Not now.');const ev=[],e=(b.type==='jailRoll'?G.doJailRoll:b.type==='jailFree'?G.doJailFree:G.doJailPay)(g,me,ev,false);if(e)return err(e);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
   case 'tradeDraft':{if(!g||g.over)return send(res,200,{ok:1});room.drafts=room.drafts||{};const to=Math.trunc(+b.to);if(to>=0&&to<room.players.length&&to!==me)room.drafts[me]={to,t:Date.now()};else delete room.drafts[me];broadcast(room);return send(res,200,{ok:1})}
   case 'gdraft':{if(!g||g.over||g.cur!==me||g.phase!=='gamble')return send(res,200,{ok:1});room.gd={p:me,bet:Math.max(10,Math.min(1e6,Math.trunc(+b.bet)||100))};broadcast(room);return send(res,200,{ok:1})}
   case 'mortgage':case 'unmortgage':case 'sellHouse':{if(!g)return err('Not now.');

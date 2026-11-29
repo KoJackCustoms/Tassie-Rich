@@ -1,7 +1,8 @@
+process.env.TR_SAVE='0';
 const G=require('./pkg/game.js');const assert=require('assert');
 const mk=()=>{const g=G.newGame([{name:'A',color:'#111'},{name:'B',color:'#222'}],G.cleanRules({}));return g};
 let ok=0;const t=(n,f)=>{try{f();console.log('PASS',n);ok++}catch(e){console.log('FAIL',n,e.message)}};
-t('doubles: roll again',()=>{const g=mk();g.force=[1,1];const ev=[];G.doRoll(g,ev,false);assert.equal(g.cur,0);assert.equal(g.dbl,1);assert.equal(g.phase,'roll');});
+t('doubles: roll again',()=>{const g=mk();g.force=[2,2];const ev=[];G.doRoll(g,ev,false);assert.equal(g.cur,0);assert.equal(g.dbl,1);assert.equal(g.phase,'roll');});
 t('three doubles -> Risdon without moving',()=>{const g=mk();for(const d of [[1,1],[2,2]]){g.force=d;G.doRoll(g,[],false);if(g.phase!=='roll'){G.endOrAgain(g)}}
  const pos=g.players[0].pos;g.force=[3,3];const ev=[];G.doRoll(g,ev,false);assert.equal(g.players[0].pos,10);assert.equal(g.players[0].jail,1);assert.equal(g.cur,1);assert.equal(g.phase,'roll');assert.equal(g.dbl,0)});
 t('non-doubles resets and allows end',()=>{const g=mk();g.force=[1,1];G.doRoll(g,[],false);g.force=[1,2];G.doRoll(g,[],false);assert.equal(g.dbl,0);});
