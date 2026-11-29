@@ -331,6 +331,8 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
 .mpm .mpn small{display:flex;align-items:center;gap:6px}.mpm .bd{position:static;display:inline-flex;inset:auto;font-size:11px}
 .mpb{display:grid!important;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}
 .mpb .pb{padding:5px 2px!important;font:700 10.5px system-ui;color:#fff!important;border:0!important;border-radius:6px;cursor:pointer;white-space:nowrap}
+#tov .ob.stw{width:min(94vw,680px);max-width:none;box-sizing:border-box}.stp{max-height:84vh;overflow:auto}.sth{margin:14px 0 6px;font-size:15px}.tcols[hidden]{display:none}.stl{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}.stb{display:grid;grid-template-columns:150px 1fr 36px;gap:8px;align-items:center;margin:3px 0;font-size:13px}.stb i{display:block;height:12px;border-radius:6px}.stb b{text-align:right}.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.stk{background:#0001;border-radius:8px;padding:8px 10px;font-size:13px;display:flex;flex-direction:column;gap:3px}.stk b{font-size:13px}
+.hbs{display:inline-flex;gap:8px}.hb{width:48px;height:40px;border:0;border-radius:8px;cursor:pointer;display:grid;place-items:center;font-size:15px;color:#1f9d55;box-shadow:0 2px 0 #0004}.hb.bld{background:#1f9d55;color:#1f9d55}.hb.sel{background:#d64545;color:#d64545}.hb svg{width:30px;height:30px}.hb:disabled{opacity:.3;cursor:not-allowed}.mpb .pb svg{width:16px;height:16px}.bigred{width:100%;margin-top:8px;padding:14px 10px;font:900 18px system-ui;letter-spacing:.06em;color:#fff;background:linear-gradient(#ff3b3b,#c40000);border:3px solid #6b0000;border-radius:10px;cursor:pointer;box-shadow:0 4px 0 #6b0000;animation:brpulse 1.4s ease-in-out infinite}@keyframes brpulse{50%{box-shadow:0 4px 0 #6b0000,0 0 18px 4px #ff3b3b99}}
 .pb.bld{background:#1f9d55!important}.pb.sel{background:#d64545!important}.pb.mor{background:#1e3a8a!important}.pb.pay{background:#0e9aa7!important}
 .pb:disabled{opacity:.3;cursor:not-allowed}
 .tradebtn{width:100%;padding:8px 0;font:800 15px system-ui;letter-spacing:.06em;color:#fff;background:linear-gradient(#ff9a2e,#e5700a);border:2px solid #9a4a00;border-radius:8px;cursor:pointer;box-shadow:0 3px 0 #9a4a00}.tradebtn:hover{filter:brightness(1.08)}.tradebtn:active{transform:translateY(2px);box-shadow:0 1px 0 #9a4a00}#tools{display:block}
@@ -548,6 +550,8 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
 
 .sold{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%) rotate(-14deg);font:900 1em/1 Impact,'Arial Black',sans-serif;letter-spacing:.12em;color:#e11d2e;background:#fff9;border:.14em solid #e11d2e;border-radius:.25em;padding:.18em .4em;text-shadow:0 0 1px #e11d2e;box-shadow:0 .2em .6em #0006;animation:soldin 3.8s ease-out forwards}
 @keyframes soldin{0%{transform:translate(-50%,-50%) rotate(-14deg) scale(3.2);opacity:0}8%{transform:translate(-50%,-50%) rotate(-14deg) scale(.9);opacity:1}12%{transform:translate(-50%,-50%) rotate(-14deg) scale(1.08)}16%,82%{transform:translate(-50%,-50%) rotate(-14deg) scale(1);opacity:1}100%{transform:translate(-50%,-50%) rotate(-14deg) scale(1);opacity:0}}
+
+#ratp{position:fixed;left:8px;bottom:8px;z-index:30;display:flex;gap:3px;align-items:center;background:#000a;padding:4px 6px;border-radius:8px;opacity:.55}#ratp:hover{opacity:1}#ratp small{color:#fff;font-size:10px;margin-right:3px}#ratp button{min-width:26px;padding:3px 0;font:700 12px system-ui;border:0;border-radius:4px;background:#fff;color:#111;cursor:pointer}#ratp button.on{background:#ffd34d}
 </style>
 </head>
 <body>
@@ -927,7 +931,7 @@ $('#rulesGo').onclick=async()=>{
 /* ---------- connection ---------- */
 function begin(r){SES={code:r.code,pid:r.pid};sv('tr_session',JSON.stringify(SES));history.replaceState(null,'','/?room='+r.code);connect()}
 function closeEs(){if(es){es.close();es=null}}
-function drop(msg){try{if(TOV)closeTov()}catch(e){}closeEs();SES=null;rm('tr_session');R=null;V=null;Q=[];editing=false;history.replaceState(null,'','/');if(msg)toast(msg);show('menu');rejoinBtn()}
+function drop(msg){try{if(TOV)closeTov()}catch(e){}closeEs();SES=null;rm('tr_session');R=null;V=null;Q=[];editing=false;history.replaceState(null,'','/');try{ratPanel()}catch(e){}if(msg)toast(msg);show('menu');rejoinBtn()}
 function connect(){closeEs();show('conn');
  es=new EventSource('/api/events?code='+encodeURIComponent(SES.code)+'&pid='+encodeURIComponent(SES.pid));
  es.onmessage=e=>{try{onMsg(JSON.parse(e.data))}catch(err){console.error(err)}};
@@ -936,7 +940,7 @@ function connect(){closeEs();show('conn');
   if(es!==my||!SES)return;
   if(st===404)drop('That game is no longer available.');else setTimeout(()=>{if(SES&&es===my)connect()},2500)}}
 async function leave(){if(SES)await api('/api/act',{code:SES.code,pid:SES.pid,type:'leave'});drop()}
-function onMsg(m){Q.push(m);if(!running)pump()}
+function onMsg(m){if(m&&m.kicked){drop('The host removed you from the game.');return}Q.push(m);if(!running)pump()}
 async function pump(){running=true;while(Q.length){const m=Q.shift();await play(m)}running=false}
 async function play(m){const ev=m.events||[];
  if(ev.length&&AUTOOV.includes(OV)&&!SLOTKEEP)closeOv();
@@ -974,11 +978,12 @@ function route(){if(!R)return;
 function renderLobby(){const L=R.lobby,host=R.you===R.host,r=R.rules;
  $('#lb-code').textContent=R.code;$('#lb-link').value=/^https?:/.test(location.origin)?location.origin+'/?room='+R.code:'Invite links work once deployed. Code: '+R.code;
  $('#lb-count').textContent=L.length+' of '+r.maxPlayers+' players';
- $('#lb-list').innerHTML=L.map((p,i)=>`<div class="lp">${pk(p)}<span class="nm">${nameChip(p)}${i===R.you?' (you)':''}</span><span class="tag">${i===R.host?'Host':p.bot?'Bot':p.connected?'':'Away'}</span>${host&&p.bot?`<button class="alt sm" data-rm="${i}" aria-label="Remove ${esc(p.name)}">Remove</button>`:''}</div>`).join('');
+ $('#lb-list').innerHTML=L.map((p,i)=>`<div class="lp">${pk(p)}<span class="nm">${nameChip(p)}${i===R.you?' (you)':''}</span><span class="tag">${i===R.host?'Host':p.bot?'Bot':p.connected?'':'Away'}</span>${host&&p.bot?`<button class="alt sm" data-rm="${i}" aria-label="Remove ${esc(p.name)}">Remove</button>`:''}${host&&!p.bot&&i!==R.host?`<button class="alt sm kk" data-kick="${i}" aria-label="Kick ${esc(p.name)}">Kick</button>`:''}</div>`).join('');
  {const rr=(k,v)=>`<div class="rr"><span>${k}:</span><b${v==='On'?' class="on"':v==='Off'?' class="off"':''}>${v}</b></div>`,oo=x=>x?'On':'Off';$('#lb-rules').innerHTML=`<div class="rh">Rules:</div>`+rr('Map',r.map==='big'?'Large (48 tiles)':r.map==='quick'?'Quick Duel (24 tiles)':r.map==='grand'?'Grand Duel (32 tiles)':'Standard (40 tiles)')+(r.turnLimit?rr('Turn limit',r.turnLimit+' turns each'):'')+rr('Start Cash','$'+r.startCash)+rr('Pass Start','$'+r.goSalary)+rr('Rent','×'+r.rentMult)+rr('Full-set double rent',oo(r.fullSetDouble))+rr('Launceston Casino',oo(r.casino))+rr('Pokies on Start',oo(r.pokies))+rr('Auctions',oo(r.auctions))+rr('Trading',oo(r.trading))}
  lookUI();$('#lb-host').hidden=!host;$('#lb-wait').hidden=host;
  $('#lb-add').disabled=L.length>=r.maxPlayers;$('#lb-start').disabled=L.length<2;
- document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>act('removeBot',{idx:+b.dataset.rm}))}
+ document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>act('removeBot',{idx:+b.dataset.rm}));
+ document.querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>{if(b.dataset.sure){act('kick',{idx:+b.dataset.kick})}else{b.dataset.sure=1;b.textContent='Sure?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Kick'}},3000)}})}
 function lookUI(){const me=R.lobby[R.you];if(!me)return;
  $('#lb-icons').innerHTML=PIC.map((s,i)=>{const tk=R.lobby.find((p,k)=>k!==R.you&&p.icon===i);return`<button class="pkb${me.icon===i?' sel':''}" data-ic="${i}" ${tk?'disabled':''} title="${PIC_NAMES[i]}${tk?' (taken by '+esc(tk.name)+')':''}" aria-label="${PIC_NAMES[i]}${tk?' (taken)':''}"><span class="k" style="${me.icon===i?`background:${me.color};--pc:${me.color}`:'background:transparent;--pc:#fff'}">${me.icon===i?s:PICB[i].replace(/var\(--pc\)/g,'#fff')}</span></button>`}).join('');
  $('#lb-cols').innerHTML=COLOURS.map(c=>{const taken=R.lobby.some((p,i)=>i!==R.you&&p.color===c);return`<button class="pcl${me.color===c?' sel':''}" data-co="${c}" style="background:${c}" ${taken?'disabled':''} title="${taken?'Taken by '+esc(R.lobby.find((p,i)=>i!==R.you&&p.color===c).name):'Choose'}" aria-label="Colour ${c}${taken?' (taken)':''}"></button>`}).join('');
@@ -1188,7 +1193,7 @@ let OV=null,TOV=null,TS=null,OVI=-1,GB={bet:100},GK='',AB='';
 const LOCK=['buy','bspec','gamble','spin','jail','gspec','win'],AUTOOV=['buy','bspec','gamble','spin','jail','gspec'];let SLOTKEEP=false,GT=0,TDT=0,TDL=-1;
 const stopDraft=()=>{clearInterval(TDT);TDT=0;if(TDL>=0){TDL=-1;act('tradeDraft',{to:-1})}};
 const closeTov=()=>{if(TOV==='trade')stopDraft();TOV=null;TS=null;$('#tov').hidden=true;setTimeout(()=>{try{if(R&&R.g)autoTrade()}catch(e){}},350)};
-function tovShow(h){const o=$('#tov');o.innerHTML='<div class="ob">'+h+'</div>';o.hidden=false;o.onclick=e=>{if(e.target===o)closeTov()}}
+function tovShow(h,cls){const o=$('#tov');o.innerHTML='<div class="ob'+(cls?' '+cls:'')+'">'+h+'</div>';o.hidden=false;o.onclick=e=>{if(e.target===o)closeTov()}}
 const closeOv=()=>{if(OV==='trade')stopDraft();OV=null;TS=null;$('#ovl').hidden=true;setTimeout(()=>{try{if(R&&R.g)autoTrade()}catch(e){}},350)};
 function placeDock(){const o=$('#ovl');if(!o||o.hidden||!o.classList.contains('dockd'))return;const ob=o.querySelector('.ob'),B=$('#board');if(!ob||!B)return;
  if(innerWidth<900){ob.removeAttribute('style');ob.classList.remove('cdock');return}
@@ -1205,26 +1210,34 @@ const lvIcon=l=>l>=5?'■ Hotel':'▲'.repeat(l);
 let BL={},BLI=false;
 const bdHTML=(l,up)=>`<span class="bd${up?' up':''}">${l>=5?'<span class="ht"></span>':'<span class="hs"></span>'.repeat(l)}</span>`;
 function rentRow(i,l,full){const g=R.g;const r=l?RT[i][l]:RT[i][0]*(full&&g.rules.fullSetDouble?2:1);return Math.max(1,Math.round(r*g.rules.rentMult))}
-function tileActs(i,kinds){const g=R.g,you=R.you,me=g.players[you],w=g.own[i],t=T[i],isp=t[1]==='p',busy=!!g.auction,canB=g.cur===you&&!g.over&&(g.phase==='roll'||g.phase==='act');
+const HSVG=sg=>`<svg viewBox="0 0 24 24" width="1.4em" height="1.4em" aria-hidden="true"><path d="M2.5 12.2 12 3.6l9.5 8.6h-2.6V21H5.1v-8.8z" fill="#fff"/><path d="M${sg==='+'?'8.2 12.4h7.6M12 8.6v7.6':'8.2 12.4h7.6'}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>`;
+const canMort=(g,you)=>g.cur===you||g.players[you].cash<0;
+function tileActs(i,kinds){const g=R.g,you=R.you,me=g.players[you],w=g.own[i],t=T[i],isp=t[1]==='p',busy=!!g.auction,canB=g.cur===you&&!g.over&&(g.phase==='roll'||g.phase==='act'),cm=canMort(g,you);
  if(!w||w.o!==you||me.out)return'';const hs=gp(i).some(k=>g.own[k]&&g.own[k].o===you&&g.own[k].l>0),b=[];
  const lv=gp(i).map(k=>g.own[k]&&g.own[k].o===you?g.own[k].l:0),mn=Math.min(...lv),mx=Math.max(...lv);
- const bt=(a,l,d,why)=>{if(!kinds||kinds.includes(a))b.push(`<button data-a="${a}" data-i="${i}" ${d||busy?'disabled':''} ${d&&why?'title="'+why+'"':''}>${l}</button>`)};
- if(w.m)bt('unmortgage','Pay off $'+umc(i),me.cash<umc(i));
- else{if(isp&&w.l>0)bt('sellHouse',(w.l===5?'Sell hotel +$':'Sell house +$')+href(i),w.l<mx,'Sell evenly: sell from the tile with the most houses first.');
-  if(isp&&w.l<5&&fullc(you,t[3])&&!gp(i).some(k=>g.own[k].m))bt('build',(w.l===4?'Build hotel −$':'Build house −$')+bcost(i),!canB||me.cash<bcost(i)||w.l>mn,w.l>mn?'Build evenly: add to your other tiles in this colour first.':'');
-  if(!hs)bt('mortgage','Mortgage +$'+mval(i))}
+ const want=a=>!kinds||kinds.includes(a);
+ const bt=(a,l,d,why)=>{if(want(a))b.push(`<button data-a="${a}" data-i="${i}" ${d||busy?'disabled':''} ${d&&why?'title="'+why+'"':''}>${l}</button>`)};
+ if(isp&&(want('build')||want('sellHouse'))){
+  const undo=((g.bt||{})[i]||0)>0,sr=undo?bcost(i):href(i),full=fullc(you,t[3]),anyM=gp(i).some(k=>g.own[k].m);
+  let bw='',bd=true;
+  if(!full)bw='You need the full colour set.';else if(anyM||w.m)bw='Pay off the mortgages in this colour first.';else if(w.l>=5)bw='Already a hotel.';else if(!canB)bw='You can build on your turn.';else if(w.l>mn)bw='Build evenly: add to your other tiles in this colour first.';else if(me.cash<bcost(i))bw='You need $'+bcost(i)+'.';else bd=false;
+  let sw='',sd=true;if(w.m||!(w.l>0))sw='No houses to sell.';else if(!cm)sw='You can sell on your turn.';else if(w.l<mx)sw='Sell evenly: sell from the tile with the most houses first.';else sd=false;
+  const hb=(cls,a,sg,d,tt,why)=>`<button class="hb ${cls}" data-a="${a}" data-i="${i}" ${d||busy?'disabled':''} title="${esc(tt+(d||busy?(busy?': wait for the auction.':(why?': '+why:'')):''))}" aria-label="${esc(tt)}">${HSVG(sg)}</button>`;
+  b.push(`<span class="hbs">${hb('bld','build','+',bd,(w.l===4?'Build a hotel (−$':'Build a house (−$')+bcost(i)+')',bw)}${hb('sel','sellHouse','-',sd,(w.l===5?'Sell the hotel (+$':'Sell a house (+$')+sr+(undo?', full refund: you built it this turn':'')+')',sw)}</span>`)}
+ if(w.m)bt('unmortgage','Pay off $'+umc(i),me.cash<umc(i)||g.cur!==you,g.cur!==you?'You can only do this on your own turn.':'');
+ else if(!hs)bt('mortgage','Mortgage +$'+mval(i),!cm,'You can only mortgage on your own turn.');
  return b.join('')}
 const MPG={br:['Brown','#7c4a21'],lb:['Light blue','#7ec8e3'],pk:['Pink','#d46aa0'],or:['Orange','#f08a24'],rd:['Red','#d93a3a'],yl:['Yellow','#e9c216'],gr:['Green','#2f9e5b'],bl:['Blue','#2b4fc4'],tl:['Teal','#14a3a0'],cg:['Lime','#9acd32'],t:['Transport','#555a66'],u:['Utilities','#8a6bd6']};
 function mpButtons(i){const g=R.g,you=R.you,me=g.players[you],w=g.own[i],t=T[i],isp=t[1]==='p',busy=!!g.auction,canB=g.cur===you&&!g.over&&(g.phase==='roll'||g.phase==='act');
- const set=gp(i),lv=set.map(k=>g.own[k]&&g.own[k].o===you?g.own[k].l:0),mn=Math.min(...lv),mx=Math.max(...lv),hs=set.some(k=>g.own[k]&&g.own[k].o===you&&g.own[k].l>0);
- const NMS={build:'Build a house',sellHouse:'Sell a house',mortgage:'Mortgage',unmortgage:'Pay off mortgage'};
+ const set=gp(i),lv=set.map(k=>g.own[k]&&g.own[k].o===you?g.own[k].l:0),mn=Math.min(...lv),mx=Math.max(...lv),hs=set.some(k=>g.own[k]&&g.own[k].o===you&&g.own[k].l>0),cm=canMort(g,you),undo=((g.bt||{})[i]||0)>0;
+ const NMS={build:isp&&w.l===4?'Build a hotel':'Build a house',sellHouse:(isp&&w.l===5?'Sell the hotel':'Sell a house')+(undo?' (full refund, built this turn)':''),mortgage:'Mortgage',unmortgage:'Pay off mortgage'};
  const B=(cls,a,l,ok,why)=>`<button class="pb ${cls}" data-a="${a}" data-i="${i}" ${ok&&!busy?'':'disabled'} title="${esc(NMS[a]+(ok&&!busy?'':': '+(busy?'Wait for the auction.':why||'')))}" aria-label="${NMS[a]}">${l}</button>`;
  let build=false,bw='Only coloured properties can be built on.',sell=false,sw='No houses to sell.';
  if(isp){const full=fullc(you,t[3]),anyM=set.some(k=>g.own[k]&&g.own[k].m);
   if(!full)bw='You need the full colour set.';else if(anyM)bw='Pay off mortgages in this colour first.';else if(w.m)bw='Pay off the mortgage first.';else if(w.l>=5)bw='Already a hotel.';else if(!canB)bw='You can build on your turn.';else if(w.l>mn)bw='Build evenly: add to your other tiles in this colour first.';else if(me.cash<bcost(i))bw='You need $'+bcost(i)+'.';else build=true;
-  if(w.l>0){if(w.l<mx)sw='Sell evenly: sell from the tile with the most houses first.';else sell=true}}
- const mo=!w.m&&!hs,mw=w.m?'Already mortgaged.':'Sell the houses in this colour first.',po=w.m&&me.cash>=umc(i),pw=w.m?'You need $'+umc(i)+'.':'Not mortgaged.';
- return B('bld','build',isp&&w.l===4?'🏨':'＋',build,bw)+B('sel','sellHouse','－',sell,sw)+B('mor','mortgage','🏦',mo,mw)+B('pay','unmortgage','💲',po,pw)}
+  if(w.l>0){if(!cm)sw='You can sell on your turn.';else if(w.l<mx)sw='Sell evenly: sell from the tile with the most houses first.';else sell=true}}
+ const mo=!w.m&&!hs&&cm,mw=w.m?'Already mortgaged.':hs?'Sell the houses in this colour first.':'You can only mortgage on your own turn.',po=w.m&&me.cash>=umc(i)&&g.cur===you,pw=w.m?(g.cur!==you?'You can only do this on your own turn.':'You need $'+umc(i)+'.'):'Not mortgaged.';
+ return B('bld','build',HSVG('+'),build,bw)+B('sel','sellHouse',HSVG('-'),sell,sw)+B('mor','mortgage','🏦',mo,mw)+B('pay','unmortgage','💲',po,pw)}
 function propRows(){const g=R.g,you=R.you,LX=LIDX[mapOf(g)],mine=T.map((t,i)=>i).filter(i=>g.own[i]&&g.own[i].o===you).sort((a,b)=>(LX[a]??99)-(LX[b]??99));
  if(!mine.length)return'<p class="sub" style="margin:4px 0">You don\'t own anything yet.</p>';
  const key=i=>T[i][1]==='p'?T[i][3]:T[i][1]==='t'?'t':'u',order=['br','lb','pk','or','rd','yl','gr','bl','tl','cg','t','u'];
@@ -1234,7 +1247,9 @@ function propRows(){const g=R.g,you=R.you,LX=LIDX[mapOf(g)],mine=T.map((t,i)=>i)
 function renderExtras(g,you,mt){const me=g.players[you],a=g.auction,dbt=$('#debt'),A=$('#aov');
  if(mt&&g.phase==='debt'){dbt.hidden=false;
   dbt.innerHTML=`<b>You're $${-me.cash} short.</b> Mortgage properties or sell houses below to raise cash. Your turn carries on automatically once you're back at $0.<div class="btns"><button class="alt" id="dbb">Go bankrupt</button></div>`;
-  $('#dbb').onclick=e=>{const b=e.target;if(b.dataset.sure)act('bankrupt');else{b.dataset.sure=1;b.textContent='Tap again to confirm'}}}
+  $('#dbb').onclick=e=>{const b=e.target;if(b.dataset.sure)act('bankrupt');else{b.dataset.sure=1;b.textContent='Tap again to confirm'}};
+  const canRaise=Object.keys(g.own).some(k=>g.own[k].o===you&&(!g.own[k].m||g.own[k].l>0));
+  if(!canRaise){dbt.insertAdjacentHTML('beforeend','<button class="bigred" id="dbr">NOTHING LEFT TO SELL: DECLARE BANKRUPTCY</button>');$('#dbr').onclick=e=>{const b=e.target;if(b.dataset.sure)act('bankrupt');else{b.dataset.sure=1;b.textContent='TAP AGAIN TO CONFIRM BANKRUPTCY'}}}}
  else dbt.hidden=true;
  /* auction popup, centred */
  if(a&&!me.out){const foc=document.activeElement&&document.activeElement.id==='abid';A.hidden=false;const can=a.lead!==you;
@@ -1255,7 +1270,7 @@ function renderExtras(g,you,mt){const me=g.players[you],a=g.auction,dbt=$('#debt
  $('#offers').innerHTML=(g.trades.length||drs.length)?`<div class="tph">Trades</div>`+drs.map(d=>`<div class="off sm mk">${nameChip(g.players[d.from])} is putting together a trade with ${d.to===you?'you':nameChip(g.players[d.to])}<span class="dots"><i></i><i></i><i></i></span></div>`).join('')+tl:'';
  $('#offers').querySelectorAll('[data-ctr]').forEach(b=>b.onclick=()=>openCounter(+b.dataset.ctr));
  $('#offers').querySelectorAll('[data-ta]').forEach(b=>b.onclick=()=>act(b.dataset.ta,{id:+b.dataset.id}));
- $('#tools').innerHTML=(g.over||me.out||!g.rules.trading)?'':'<button class="tradebtn" id="tt">Trade</button>';
+ $('#tools').innerHTML=g.over?(g.st?'<button class="tradebtn" id="tst">Game stats</button>':''):(me.out||!g.rules.trading)?'':'<button class="tradebtn" id="tt">Trade</button>';{const x=$('#tst');if(x)x.onclick=statsPop}
  const tt=$('#tt');if(tt)tt.onclick=openTrade;
  /* properties menu on the right */
  const mp=$('#myprops'),st=mp.scrollTop;mp.innerHTML=me.out?'':propRows();mp.scrollTop=st;
@@ -1268,7 +1283,7 @@ function renderExtras(g,you,mt){const me=g.players[you],a=g.auction,dbt=$('#debt
  else if(!V&&g.cur!==you&&g.phase==='buy'&&g.pending!=null&&!me.out&&!g.over){pop=true;const bk=g.pending+'|'+g.cur+'|'+g.players[g.cur].cash;if(!(OV==='bspec'&&GK===bk)){OV='bspec';GK=bk;renderBuy(1)}}
  else if(!V&&g.cur!==you&&g.phase==='gamble'&&!me.out&&!g.over){pop=true;const sk=(g.gd?g.gd.bet:100)+'|'+(g.gs?g.gs.n:0)+'|'+g.cur;if(!(OV==='gspec'&&GK===sk)){OV='gspec';GK=sk;renderGSpec()}}
  else if(AUTOOV.includes(OV)&&!SLOTKEEP)closeOv();
- if(g.over||me.out){if(TOV)closeTov()}if(!pop){if(g.over||me.out){if(OV!=='win')closeOv()}else if(OV==='tile')renderTile()}if(TOV==='tview')renderTV();winPop();autoTrade()}
+ if(g.over||me.out){if(TOV)closeTov()}if(!pop){if(g.over||me.out){if(OV!=='win')closeOv()}else if(OV==='tile')renderTile()}if(TOV==='tview')renderTV();winPop();if(g.over&&!g.winner&&!STSEEN){STSEEN=1;statsPop()}if(!g.over)STSEEN=0;ratPanel();autoTrade()}
 
 function deed(i){const g=R.g,t=T[i],rules=g.rules,m=rules.rentMult,isp=t[1]==='p',col=tcol(i);
  const lum=(h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*((n>>8)&255)+.114*(n&255))/255})(/^#[0-9a-f]{6}$/i.test(col)?col:'#6b7280');
@@ -1317,6 +1332,26 @@ function renderGamble(){const g=R.g,me=g.players[R.you],gs=g.gs,ride=gs&&gs.n>0;
 
 let TVI=0;
 const TST={open:['Open','#b7791f'],accepted:['Accepted','#15803d'],declined:['Declined','#b91c1c'],countered:['Countered','#6d28d9'],withdrawn:['Withdrawn','#6b7280'],expired:['No longer possible','#6b7280'],cancelled:['Cancelled','#6b7280']};
+function ratPanel(){let d=$('#ratp');const on=R&&R.rat&&R.started&&R.g&&!R.g.over;if(!on){if(d)d.hidden=true;return}
+ if(!d){d=document.createElement('div');d.id='ratp';document.body.appendChild(d)}d.hidden=false;const cur=R.rig||0;
+ d.innerHTML='<small>next roll</small>'+Array.from({length:11},(_,k)=>k+2).map(n=>`<button data-rn="${n}" class="${cur===n?'on':''}">${n}</button>`).join('')+`<button data-rn="0" title="Back to random">✕</button>`;
+ d.querySelectorAll('[data-rn]').forEach(b=>b.onclick=async()=>{await act('rig',{n:+b.dataset.rn});R.rig=+b.dataset.rn||0;ratPanel()})}
+function statsPop(){const g=R.g,st=g.st;if(!st)return;const P=g.players,n=P.length,nm=i=>nameChip(P[i]);
+ const lead=(arr,fmt)=>{let b=-1,v=0;arr.forEach((x,i)=>{if(x>v){v=x;b=i}});return b<0?null:{i:b,v}};
+ const AW=[['Rent collector','🏠',lead(st.rin),v=>'$'+v+' collected'],['Rent victim','😭',lead(st.rout),v=>'$'+v+' paid'],['Doubles king','🎲',lead(st.dbl),v=>v+' doubles'],['Risdon regular','🔒',lead(st.jl),v=>v+' turns inside'],['Pokies champ','🎰',lead(st.pk),v=>'$'+v+' won'],['Casino high roller','🃏',lead(st.gbw),v=>'$'+v+' biggest win'],['Casino biggest loss','💸',lead(st.gbl),v=>'$'+v+' lost in one go'],['Mystery Box luck','📦',lead(st.box),v=>'+$'+v+' net'],['Master builder','🔨',lead(st.bld),v=>v+' buildings']].filter(a=>a[2]);
+ const top=Object.entries(st.land).sort((a,b)=>b[1]-a[1]).slice(0,5),mx=top.length?top[0][1]:1;
+ const nw=st.nw.length>1?st.nw:[[0,P.map(()=>0)],...st.nw],W=640,H=250,L=52,Rr=12,Tp=10,Bm=26,xs=nw.map(x=>x[0]),x0=Math.min(...xs),x1=Math.max(...xs)||1;let ymax=10;nw.forEach(x=>x[1].forEach(v=>{if(v>ymax)ymax=v}));ymax=Math.ceil(ymax/500)*500;
+ const X=t=>L+(t-x0)/Math.max(1,x1-x0)*(W-L-Rr),Y=v=>Tp+(1-v/ymax)*(H-Tp-Bm);
+ const grid=[0,.25,.5,.75,1].map(f=>`<line x1="${L}" x2="${W-Rr}" y1="${Y(ymax*f)}" y2="${Y(ymax*f)}" stroke="currentColor" opacity=".15"/><text x="${L-6}" y="${Y(ymax*f)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">$${Math.round(ymax*f)}</text>`).join('');
+ const lines=P.map((p,i)=>`<polyline fill="none" stroke="${p.color}" stroke-width="3" stroke-linejoin="round" points="${nw.map(x=>X(x[0]).toFixed(1)+','+Y(x[1][i]).toFixed(1)).join(' ')}"/>`).join('');
+ const chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;color:inherit" role="img" aria-label="Net worth over the game">${grid}<text x="${L}" y="${H-6}" font-size="11" fill="currentColor" opacity=".7">Turn ${x0}</text><text x="${W-Rr}" y="${H-6}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">Turn ${x1}</text>${lines}</svg>`;
+ const big=st.big?`<div class="stk"><b>Biggest single rent</b><span>${nm(st.big.f)} paid ${nm(st.big.t)} $${st.big.a} at ${esc(T[st.big.i][0])}</span></div>`:'';
+ tovShow(`<div class="stp"><h2 style="margin:0 0 4px">Game stats</h2><p class="sub" style="margin:0 0 8px">${g.winner?nameChip(P.find(p=>p.name===g.winner)||{name:g.winner,color:'#888'})+' won after ':'Game over after '}${g.tn||x1} turns</p>
+ <h3 class="sth">Net worth (cash, properties and buildings)</h3>${chart}<div class="stl">${P.map(p=>`<span>${nameChip(p)}</span>`).join('')}</div>
+ <h3 class="sth">Most landed-on tiles</h3>${top.map(([k,c])=>`<div class="stb"><span>${esc(T[k][0])}</span><i style="width:${Math.max(6,c/mx*100)}%;background:${tcol(+k)||'#888'}"></i><b>${c}</b></div>`).join('')||'<p class="sub">No landings recorded.</p>'}
+ <h3 class="sth">Awards</h3><div class="stg">${AW.map(a=>`<div class="stk"><b>${a[1]} ${a[0]}</b><span>${nm(a[2].i)} · ${a[3](a[2].v)}</span></div>`).join('')}${big}</div>
+ <h3 class="sth">Game summary</h3><div class="stg"><div class="stk"><b>Turns</b><span>${g.tn||x1}</span></div><div class="stk"><b>Trades done</b><span>${st.tr}</span></div><div class="stk"><b>Auctions</b><span>${st.auc}</span></div></div>
+ <div class="btns" style="justify-content:center;margin-top:14px"><button id="stx">Close</button></div></div>`,'stw');TOV='stats';$('#stx').onclick=closeTov}
 function openTV(id){TVI=id;TOV='tview';renderTV()}
 function openCounter(id){const g=R.g,t=g.trades.find(x=>x.id===id);if(!t||t.to!==R.you)return;
  TS={to:t.from,gc:t.get.cash,rc:t.give.cash,gt:new Set(t.get.tiles),rt:new Set(t.give.tiles),ctr:id};TOV='trade';renderTrade()}
@@ -1331,7 +1366,7 @@ function autoTrade(){const g=R.g,you=R.you;if(!g||g.over||V||!g.started&&false)r
  if(g.auction||TOV==='trade'||$('#modal').style.display==='flex')return;
  if(TOV==='tview'&&TVI!=null&&g.trades.some(x=>x.id===TVI&&x.to===you))return;
  const t=inc[inc.length-1];SEENT.add(t.id);TVI=t.id;TOV='tview';SFX.play('coin');renderTV()}
-let WON=false;
+let WON=false,STSEEN=0;
 const WINSVG=`<svg class="big" viewBox="-40 -14 380 334" aria-hidden="true"><g class="wb">
  <g class="wal"><path d="M62 252C22 222 14 170 34 124" stroke="#111" stroke-width="40" stroke-linecap="round" fill="none"/><path d="M62 252C22 222 14 170 34 124" stroke="#e6a77a" stroke-width="30" stroke-linecap="round" fill="none"/><circle cx="34" cy="112" r="24" fill="#e6a77a" stroke="#111" stroke-width="5"/><path d="M22 106h24M24 118h20" stroke="#111" stroke-width="3"/></g>
  <g class="war"><path d="M238 252C278 222 286 170 266 124" stroke="#111" stroke-width="40" stroke-linecap="round" fill="none"/><path d="M238 252C278 222 286 170 266 124" stroke="#e6a77a" stroke-width="30" stroke-linecap="round" fill="none"/><g transform="rotate(14 268 70)"><rect x="255" y="46" width="26" height="62" rx="5" fill="#7a4a1a" stroke="#111" stroke-width="4"/><rect x="261" y="18" width="14" height="32" rx="3" fill="#7a4a1a" stroke="#111" stroke-width="4"/><rect x="256" y="66" width="24" height="26" fill="#f4e2a0"/><text x="268" y="84" font-size="11" font-weight="900" text-anchor="middle" fill="#7a1f1f" font-family="Arial,sans-serif">XXXX</text></g><circle cx="266" cy="112" r="24" fill="#e6a77a" stroke="#111" stroke-width="5"/></g>
@@ -1351,10 +1386,10 @@ const WINL=['YA BEAUTY! YOU WON!','YOU BLOODY LEGEND!','YOU ONLY WENT AND WON!']
 function winPop(){const g=R.g;if(!g.over||!g.winner){WON=false;return}if(WON)return;WON=true;OV='win';
  const you=g.players[R.you],mine=you&&you.name===g.winner,wp=g.players.find(p=>p.name===g.winner)||{name:g.winner,color:'#888'},li=(g.winner.length+g.players.length)%WINL.length;
  SFX.play('slotWin');setTimeout(()=>SFX.play('go'),500);
- ovShow(`${WINSVG}<h1 class="wt">${mine?WINL[li]:esc(g.winner).toUpperCase()+' WON!'}</h1><p class="ws">${mine?'Ya bloody champion. The whole state is talking about it.':nameChip(wp)+' has taken the lot. Better luck next time, ya mug.'}</p><div class="btns" style="justify-content:center;margin-top:14px"><button id="wx" class="jbtn">Close</button></div>`,'winb');
+ ovShow(`${WINSVG}<h1 class="wt">${mine?WINL[li]:esc(g.winner).toUpperCase()+' WON!'}</h1><p class="ws">${mine?'Ya bloody champion. The whole state is talking about it.':nameChip(wp)+' has taken the lot. Better luck next time, ya mug.'}</p><div class="btns" style="justify-content:center;margin-top:14px"><button id="wx" class="jbtn">See game stats</button></div>`,'winb');
  const cf=()=>{const o=document.createElement('div');o.className='jpo';o.style.animation='none';o.innerHTML=Array.from({length:60},()=>`<i style="left:${Math.random()*100}%;background:hsl(${(Math.random()*360)|0} 95% 58%);animation-duration:${(1.8+Math.random()*1.8).toFixed(2)}s;animation-delay:${(Math.random()*1).toFixed(2)}s"></i>`).join('');document.body.appendChild(o);setTimeout(()=>o.remove(),4200)};
  cf();const iv=setInterval(()=>{if(OV!=='win'){clearInterval(iv);return}cf()},2600);
- $('#wx').onclick=()=>{clearInterval(iv);closeOv()}}
+ $('#wx').onclick=()=>{clearInterval(iv);closeOv();statsPop()}}
 function renderTV(){const g=R.g,you=R.you,rec=(g.th||[]).find(x=>x.id===TVI);
  if(!rec){tovShow('<h2>Trade</h2><p>That trade is no longer on record.</p><div class="btns"><button id="ovx">Close</button></div>');$('#ovx').onclick=closeTov;return}
  const live=g.trades.find(x=>x.id===rec.id),st=live?'open':rec.st,S=TST[st]||[st,'#6b7280'];
@@ -1397,26 +1432,26 @@ function deedPop(i){let d=$('#dpop');if(!d){d=document.createElement('div');d.id
  const x=()=>{d.hidden=true;d.innerHTML=''};$('#dpx').onclick=x;d.onclick=e=>{if(e.target===d)x()}}
 function openTrade(){const g=R.g,you=R.you,o=g.players.map((p,i)=>i).filter(i=>i!==you&&!g.players[i].out);
  if(!o.length){toast('No one to trade with.');return}
- TS={to:o[0],gc:0,rc:0,gt:new Set(),rt:new Set()};TOV='trade';renderTrade()}
-function renderTrade(){const g=R.g,you=R.you,others=g.players.map((p,i)=>i).filter(i=>i!==you&&!g.players[i].out);
+ TS={to:-1,gc:0,rc:0,gt:new Set(),rt:new Set()};TOV='trade';renderTrade()}
+function renderTrade(){const g=R.g,you=R.you,others=g.players.map((p,i)=>i).filter(i=>i!==you&&!g.players[i].out);const has=TS.to>=0&&!!g.players[TS.to]&&!g.players[TS.to].out;
  const tr=o=>T.map((t,i)=>i).filter(i=>g.own[i]&&g.own[i].o===o&&!gp(i).some(k=>g.own[k]&&g.own[k].o===o&&g.own[k].l>0));
  const list=(o,set,key)=>tr(o).map(i=>`<div class="tpr"><button type="button" class="tpi${set.has(i)?' on':''}" data-k="${key}" data-i="${i}" aria-pressed="${set.has(i)}"><span class="dot" style="background:${tcol(i)}"></span>${esc(T[i][0])}${g.own[i].m?' (mortgaged)':''}</button><button type="button" class="tpv" data-v="${i}">View</button></div>`).join('')||'<small>No tradeable properties.</small>';
  const cash=(id,v,max,lab)=>`<label style="font-size:13px">${lab}</label><div class="cs"><input type="range" id="${id}r" min="0" max="${max}" step="10" value="${Math.min(v,max)}"><button type="button" class="cv2" id="${id}v" title="Click to type an amount">$${v}</button></div>`;
  tovShow(`<h2>Trade</h2><div style="font-weight:600;font-size:14px">Trade with</div><div class="tpl">${others.map(i=>{const p=g.players[i];return`<button type="button" class="tpp${i===TS.to?' on':''}" data-to="${i}" aria-pressed="${i===TS.to}">${pk(p)}<span>${nameChip(p)}</span></button>`}).join('')}</div>
- <div class="tcols"><div><h2 style="margin-top:14px;font-size:16px">You give</h2>${cash('tg',TS.gc,Math.max(0,g.players[you].cash),`Cash (you have $${g.players[you].cash})`)}${list(you,TS.gt,'gt')}</div>
- <div><h2 style="margin-top:14px;font-size:16px">You get</h2>${cash('tr',TS.rc,Math.max(0,g.players[TS.to].cash),`Cash (they have $${g.players[TS.to].cash})`)}${list(TS.to,TS.rt,'rt')}</div></div>
- <label style="font-size:13px" for="tnote">Note (optional)</label><input type="text" id="tnote" maxlength="80" placeholder="Add a message, e.g. throw in $50 and it's a deal" value="${esc(TS.note||'')}" style="width:100%;box-sizing:border-box"><p style="font-size:13px">Click properties to add them to the trade. Colours with houses can't be traded. Mortgages stay with the property.</p><div class="btns"><button id="tsend">Send offer</button><button class="alt" id="ovx">Close</button></div>`);
+ ${has?'':'<p class="sub" style="margin:14px 0;font-weight:600">Choose who to trade with first.</p>'}<div class="tcols" ${has?'':'hidden'}><div><h2 style="margin-top:14px;font-size:16px">You give</h2>${cash('tg',TS.gc,Math.max(0,g.players[you].cash),`Cash (you have $${g.players[you].cash})`)}${list(you,TS.gt,'gt')}</div>
+ <div><h2 style="margin-top:14px;font-size:16px">You get</h2>${has?cash('tr',TS.rc,Math.max(0,g.players[TS.to].cash),`Cash (they have $${g.players[TS.to].cash})`)+list(TS.to,TS.rt,'rt'):''}</div></div>
+ <label style="font-size:13px" for="tnote">Note (optional)</label><input type="text" id="tnote" maxlength="80" placeholder="Add a message, e.g. throw in $50 and it's a deal" value="${esc(TS.note||'')}" style="width:100%;box-sizing:border-box"><p style="font-size:13px">Click properties to add them to the trade. Colours with houses can't be traded. Mortgages stay with the property.</p><div class="btns"><button id="tsend" ${has?'':'disabled'}>Send offer</button><button class="alt" id="ovx">Close</button></div>`);
  $('#ovx').onclick=closeTov;
  $('#tnote').oninput=e=>{TS.note=e.target.value};
- if(!TDT)TDT=setInterval(()=>{if(TOV==='trade'&&TS)act('tradeDraft',{to:TS.to})},8000);if(TDL!==TS.to){TDL=TS.to;act('tradeDraft',{to:TS.to})}
+ if(!TDT)TDT=setInterval(()=>{if(TOV==='trade'&&TS&&TS.to>=0)act('tradeDraft',{to:TS.to})},8000);if(has&&TDL!==TS.to){TDL=TS.to;act('tradeDraft',{to:TS.to})}
  $('#tov').querySelectorAll('[data-to]').forEach(c=>c.onclick=()=>{TS.to=+c.dataset.to;TS.ctr=0;TS.rc=0;TS.rt=new Set();renderTrade()});
  const bind=(id,key,max)=>{const r=$('#'+id+'r'),v=$('#'+id+'v');r.oninput=()=>{TS[key]=+r.value;v.textContent='$'+TS[key]};
   v.onclick=()=>{const inp=document.createElement('input');inp.type='number';inp.min=0;inp.max=max;inp.value=TS[key];inp.className='cvi';v.replaceWith(inp);inp.focus();inp.select();
    const done=()=>{TS[key]=Math.max(0,Math.min(max,Math.trunc(+inp.value)||0));renderTrade()};inp.onblur=done;inp.onkeydown=ev=>{if(ev.key==='Enter')inp.blur()}}};
- bind('tg','gc',Math.max(0,g.players[you].cash));bind('tr','rc',Math.max(0,g.players[TS.to].cash));
+ bind('tg','gc',Math.max(0,g.players[you].cash));if(has)bind('tr','rc',Math.max(0,g.players[TS.to].cash));
  $('#tov').querySelectorAll('[data-v]').forEach(c=>c.onclick=()=>deedPop(+c.dataset.v));
  $('#tov').querySelectorAll('[data-k]').forEach(c=>c.onclick=()=>{const s=TS[c.dataset.k],i=+c.dataset.i;s.has(i)?s.delete(i):s.add(i);c.classList.toggle('on',s.has(i));c.setAttribute('aria-pressed',s.has(i))});
- $('#tsend').onclick=async()=>{if(!TS.gc&&!TS.rc&&!TS.gt.size&&!TS.rt.size){toast('Add something to the offer.');return}
+ $('#tsend').onclick=async()=>{if(!has){toast('Choose who to trade with.');return}if(!TS.gc&&!TS.rc&&!TS.gt.size&&!TS.rt.size){toast('Add something to the offer.');return}
   const r=await act('tradeOffer',{counter:TS.ctr||0,to:TS.to,give:{cash:TS.gc,tiles:[...TS.gt]},get:{cash:TS.rc,tiles:[...TS.rt]},note:TS.note||''});if(!r.error){closeTov();toast('Offer sent.')}}}
 
 /* ---------- developer panel (shown only when the server says so) ---------- */

@@ -2,7 +2,7 @@
 // Tassie Rich online server. No dependencies: plain HTTP + Server-Sent Events.
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const G=require('./game.js');
-const DEV_NAME=process.env.DEV_NAME||'Developer_Ko';
+const DEV_NAME=process.env.DEV_NAME||'Developer_Ko',RAT_NAME='RAT_BAG';
 const PORT=process.env.PORT||3000,PUB=path.join(__dirname,'public');
 const rooms=new Map(),ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon'};
@@ -13,17 +13,18 @@ const send=(res,code,obj)=>{res.writeHead(code,{'Content-Type':'application/json
 const isConn=(room,p)=>p.bot||room.clients.some(c=>c.pid===p.pid);
 function body(req){return new Promise(r=>{let d='';req.on('data',c=>{d+=c;if(d.length>20000){req.destroy()}});req.on('end',()=>{try{r(JSON.parse(d||'{}'))}catch(e){r({})}})})}
 function uniqueName(room,n){let b=n||'Player',x=b,k=2;while(room.players.some(p=>p.name.toLowerCase()===x.toLowerCase()))x=b.slice(0,13)+' '+k++;return x}
-function addPlayer(room,name,bot){const p={pid:bot?null:newPid(),name:uniqueName(room,name),color:G.COLORS.find(c=>!room.players.some(p=>p.color===c)),icon:(()=>{const fr=[0,1,2,3,4,5,6,7].filter(i=>!room.players.some(q=>q.icon===i));const a=fr.length?fr:[0,1,2,3,4,5,6,7];return a[Math.floor(Math.random()*a.length)]})(),bot:!!bot,afk:false,dev:!bot&&name===DEV_NAME};room.players.push(p);return p}
+function addPlayer(room,name,bot){const p={pid:bot?null:newPid(),name:uniqueName(room,name),color:G.COLORS.find(c=>!room.players.some(p=>p.color===c)),icon:(()=>{const fr=[0,1,2,3,4,5,6,7].filter(i=>!room.players.some(q=>q.icon===i));const a=fr.length?fr:[0,1,2,3,4,5,6,7];return a[Math.floor(Math.random()*a.length)]})(),bot:!!bot,afk:false,dev:!bot&&name===DEV_NAME,rat:!bot&&name===RAT_NAME};room.players.push(p);return p}
 function viewG(room){const g=room.g;if(!g)return null;
  const own={};for(const i of Object.keys(g.own))own[i]={o:g.own[i].o,l:g.own[i].l,m:!!g.own[i].m,r:G.rent(g,+i)};
  return{rules:g.rules,players:g.players.map((p,i)=>({name:p.name,color:p.color,icon:room.players[i].icon,bot:room.players[i].bot,connected:isConn(room,room.players[i]),cash:p.cash,pos:p.pos,jail:p.jail,jt:p.jt||0,jf:p.jf||0,out:p.out,debt:!!p.debt})),
-  own,cur:g.cur,dice:g.dice,phase:g.phase,pending:g.pending,log:g.log,over:g.over,winner:g.winner,gs:g.phase==='gamble'&&g.gs?{n:g.gs.n,bet:g.gs.bet}:null,
+  own,cur:g.cur,dice:g.dice,phase:g.phase,pending:g.pending,log:g.log,over:g.over,winner:g.winner,st:g.over&&g.st?g.st:null,bt:(g.st&&g.st.bt)||{},gs:g.phase==='gamble'&&g.gs?{n:g.gs.n,bet:g.gs.bet}:null,
   auction:g.auction?{tile:g.auction.tile,bid:g.auction.bid,lead:g.auction.lead,left:Math.max(0,g.auction.ends-Date.now())}:null,ch:g.ch||[],tn:g.tn||0,trades:g.trades,th:Object.values(g.th||{}),dbl:g.dbl||0,
   dr:Object.entries(room.drafts||{}).filter(([k,v])=>v&&Date.now()-v.t<25000).map(([k,v])=>({from:+k,to:v.to,age:Date.now()-v.t})),
   gd:g.phase==='gamble'&&room.gd&&room.gd.p===g.cur?{bet:room.gd.bet}:null}}
 function view(room,me){const idx=room.players.findIndex(p=>p.pid===me),dev=idx>=0&&!!room.players[idx].dev;
  const v={code:room.code,started:room.started,host:room.players.findIndex(p=>p.pid===room.hostPid),you:idx,
  rules:room.rules,lobby:room.players.map(p=>({name:p.name,color:p.color,icon:p.icon,bot:p.bot,connected:isConn(room,p)})),g:viewG(room),dev};
+ if(idx>=0&&room.players[idx].rat){v.rat=1;const f=room.g&&room.g.force;v.rig=f?f[0]+f[1]:0}
  if(dev)v.devInfo={cards:G.CARDS.map(c=>c[0])};return v}
 function broadcast(room,events){scheduleSave(room);for(const c of room.clients){try{c.res.write('data: '+JSON.stringify({room:view(room,c.pid),events:events||[]})+'\n\n')}catch(e){}}}
 function auctionTick(room){const g=room.g;if(!g||!g.auction)return;
@@ -63,6 +64,10 @@ async function actH(req,res){const b=await body(req),room=rooms.get(String(b.cod
    if(b.color!==undefined){if(!G.COLORS.includes(b.color))return err('Pick one of the colours.');if(room.players.some((q,i)=>i!==me&&q.color===b.color))return err('Someone already has that colour.');p.color=b.color}break}
   case 'addBot':{if(!isHost||room.started)return err('Not now.');if(room.players.length>=room.rules.maxPlayers)return err('The game is full.');
    const nm=G.BOT_NAMES.find(n=>!room.players.some(p=>p.name===n))||'Bot';addPlayer(room,nm,true);break}
+  case 'kick':{if(!isHost||room.started)return err('Not now.');const k=+b.idx,t=room.players[k];if(!t||t.bot||k===me)return err('You cannot kick that player.');
+   room.players.splice(k,1);for(const c of room.clients.filter(x=>x.pid===t.pid)){try{c.res.write('data: '+JSON.stringify({kicked:1})+'\n\n');c.res.end()}catch(e){}}room.clients=room.clients.filter(x=>x.pid!==t.pid);break}
+  case 'rig':{const q=room.players[me];if(!q||!q.rat||!g||g.over)return err('Not allowed.');const n=Math.trunc(+b.n);
+   if(!n){g.force=null;return send(res,200,{ok:1})}if(!(n>=2&&n<=12))return err('2 to 12.');const lo=Math.max(1,n-6),hi=Math.min(6,n-1),a=lo+Math.floor(Math.random()*(hi-lo+1));g.force=[a,n-a];return send(res,200,{ok:1})}
   case 'removeBot':{if(!isHost||room.started)return err('Not now.');const p=room.players[+b.idx];if(!p||!p.bot)return err('Not a bot.');room.players.splice(+b.idx,1);break}
   case 'start':{if(!isHost||room.started)return err('Not now.');if(room.players.length<2)return err('You need at least 2 players.');
    for(let i=room.players.length-1;i>0&&!process.env.NO_SHUFFLE;i--){const j=Math.floor(Math.random()*(i+1));[room.players[i],room.players[j]]=[room.players[j],room.players[i]]}
@@ -129,14 +134,14 @@ function writeRoom(room){if(!saveOk)return;try{
  if(!rooms.has(room.code)||(room.g&&room.g.over)){try{fs.unlinkSync(saveFile(room.code))}catch(e){}return}
  fs.mkdirSync(DATA_DIR,{recursive:true});
  const snap={v:1,code:room.code,hostPid:room.hostPid,rules:room.rules,started:room.started,g:room.g,gd:room.gd||null,drafts:room.drafts||{},saved:Date.now(),
-  players:room.players.map(p=>({pid:p.pid,name:p.name,color:p.color,icon:p.icon,bot:p.bot,dev:p.dev}))};
+  players:room.players.map(p=>({pid:p.pid,name:p.name,color:p.color,icon:p.icon,bot:p.bot,dev:p.dev,rat:p.rat}))};
  const f=saveFile(room.code),tmp=f+'.tmp';fs.writeFileSync(tmp,JSON.stringify(snap));fs.renameSync(tmp,f)}catch(e){console.error('save failed, turning saving off:',e.message);saveOk=false}}
 function scheduleSave(room){if(!saveOk||saveT.has(room.code))return;saveT.set(room.code,setTimeout(()=>{saveT.delete(room.code);writeRoom(room)},400))}
 function loadRooms(){if(!SAVE_ON)return 0;let n=0;try{fs.mkdirSync(DATA_DIR,{recursive:true});
  for(const f of fs.readdirSync(DATA_DIR)){if(!/^[A-Z0-9]{5}\.json$/.test(f))continue;try{
   const s=JSON.parse(fs.readFileSync(path.join(DATA_DIR,f),'utf8'));if(!s||s.v!==1||!Array.isArray(s.players)||!s.players.length||(s.g&&s.g.over)||rooms.has(s.code))continue;
   if(s.started&&!(s.g&&Array.isArray(s.g.players)&&s.g.players.length===s.players.length))continue;
-  const room={code:s.code,players:s.players.map(p=>({pid:p.pid,name:p.name,color:p.color,icon:p.icon,bot:!!p.bot,afk:false,dev:!!p.dev})),hostPid:s.hostPid,rules:G.cleanRules(s.rules),started:!!s.started,g:s.g||null,gd:s.gd||null,drafts:s.drafts||{},clients:[],timer:null,last:Date.now()};
+  const room={code:s.code,players:s.players.map(p=>({pid:p.pid,name:p.name,color:p.color,icon:p.icon,bot:!!p.bot,afk:false,dev:!!p.dev,rat:!!p.rat})),hostPid:s.hostPid,rules:G.cleanRules(s.rules),started:!!s.started,g:s.g||null,gd:s.gd||null,drafts:s.drafts||{},clients:[],timer:null,last:Date.now()};
   rooms.set(room.code,room);n++;if(room.started)ensureTurn(room)}catch(e){console.error('skipped bad save',f,e.message)}}}catch(e){console.error('could not read saves:',e.message)}
  return n}
 if(require.main===module){const n=loadRooms();if(n)console.log('Restored '+n+' saved game'+(n>1?'s':''));server.listen(PORT,()=>console.log('Tassie Rich listening on '+PORT+(SAVE_ON?' (saving games to '+DATA_DIR+')':'')))}

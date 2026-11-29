@@ -1,0 +1,13 @@
+const G=require('./pkg/game.js');const assert=require('assert');
+const mk=()=>G.newGame([{name:'A',color:'#111'},{name:'B',color:'#222'}],G.cleanRules({}));
+let ok=0;const t=(n,f)=>{try{f();console.log('PASS',n);ok++}catch(e){console.log('FAIL',n,e.message);process.exitCode=1}};
+const brown=g=>{[1,3].forEach(i=>g.own[i]={o:0,l:0,m:false,r:0});g.phase='act'};
+t('mortgage: not your turn is refused',()=>{const g=mk();g.own[1]={o:1,l:0,m:false};assert.ok(G.doMortgage(g,1,1));assert.equal(g.own[1].m,false)});
+t('mortgage: own turn works',()=>{const g=mk();g.own[1]={o:0,l:0,m:false};assert.equal(G.doMortgage(g,0,1),null);assert.equal(g.own[1].m,true)});
+t('mortgage: off-turn allowed only while in debt',()=>{const g=mk();g.own[1]={o:1,l:0,m:false};g.players[1].cash=-20;assert.equal(G.doMortgage(g,1,1),null)});
+t('unmortgage off-turn refused',()=>{const g=mk();g.own[1]={o:1,l:0,m:true};g.players[1].cash=500;assert.ok(G.doUnmortgage(g,1,1))});
+t('sell house off-turn refused (not in debt)',()=>{const g=mk();brown(g);g.own[1].l=1;g.own[3].l=1;assert.ok(G.doSellHouse(g,1,1))});
+t('build then sell same turn refunds in full',()=>{const g=mk();brown(g);const c=g.players[0].cash;assert.equal(G.doBuild(g,0,1),null);assert.ok(g.players[0].cash<c);assert.equal(G.doSellHouse(g,0,1),null);assert.equal(g.players[0].cash,c)});
+t('house from an earlier turn sells for half',()=>{const g=mk();brown(g);G.doBuild(g,0,1);G.doBuild(g,0,3);G.endTurn(g);G.endTurn(g);g.phase='act';const c=g.players[0].cash;assert.equal(G.doSellHouse(g,0,1),null);assert.ok(g.players[0].cash-c<50&&g.players[0].cash>c)});
+t('stats recorded: net worth history and landings',()=>{const g=mk();G.endTurn(g);G.endTurn(g);assert.ok(g.st.nw.length>=2);assert.equal(g.st.nw[0][1].length,2)});
+console.log(ok,'passed');
