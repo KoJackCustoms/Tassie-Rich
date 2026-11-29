@@ -2,9 +2,13 @@
 // Tassie Rich online server. No dependencies: plain HTTP + Server-Sent Events.
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const G=require('./game.js');
+const Accounts=require('./accounts.js');
 const DEV_NAME=process.env.DEV_NAME||'Developer_Ko',RAT_NAME='RAT_BAG';
 const PORT=process.env.PORT||3000,PUB=path.join(__dirname,'public');
-const rooms=new Map(),ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const rooms=new Map();
+const ACC=Accounts({crypto,fs,path,env:process.env,dir:process.env.DATA_DIR||path.join(__dirname,'data'),saveOn:process.env.TR_SAVE!=='0'&&typeof fs.mkdirSync==='function'&&typeof fs.renameSync==='function',reserved:[process.env.DEV_NAME||'Developer_Ko','RAT_BAG'],
+ roomOf:uid=>{for(const r of rooms.values())if(r.players.some(p=>p.uid===uid))return{code:r.code};return null},roomInfo:c=>{const r=rooms.get(c);return r?{started:r.started}:null}});
+const ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon'};
 const newCode=()=>{for(;;){let c='';for(let i=0;i<5;i++)c+=ALPHA[crypto.randomInt(ALPHA.length)];if(!rooms.has(c))return c}};
 const newPid=()=>crypto.randomBytes(12).toString('hex');
@@ -13,7 +17,7 @@ const send=(res,code,obj)=>{res.writeHead(code,{'Content-Type':'application/json
 const isConn=(room,p)=>p.bot||room.clients.some(c=>c.pid===p.pid);
 function body(req){return new Promise(r=>{let d='';req.on('data',c=>{d+=c;if(d.length>20000){req.destroy()}});req.on('end',()=>{try{r(JSON.parse(d||'{}'))}catch(e){r({})}})})}
 function uniqueName(room,n){let b=n||'Player',x=b,k=2;while(room.players.some(p=>p.name.toLowerCase()===x.toLowerCase()))x=b.slice(0,13)+' '+k++;return x}
-function addPlayer(room,name,bot){const p={pid:bot?null:newPid(),name:uniqueName(room,name),color:G.COLORS.find(c=>!room.players.some(p=>p.color===c)),icon:(()=>{const fr=[0,1,2,3,4,5,6,7].filter(i=>!room.players.some(q=>q.icon===i));const a=fr.length?fr:[0,1,2,3,4,5,6,7];return a[Math.floor(Math.random()*a.length)]})(),bot:!!bot,afk:false,dev:!bot&&name===DEV_NAME,rat:!bot&&name===RAT_NAME};room.players.push(p);return p}
+function addPlayer(room,name,bot,uid){const p={uid:uid||null,pid:bot?null:newPid(),name:uniqueName(room,name),color:G.COLORS.find(c=>!room.players.some(p=>p.color===c)),icon:(()=>{const fr=[0,1,2,3,4,5,6,7].filter(i=>!room.players.some(q=>q.icon===i));const a=fr.length?fr:[0,1,2,3,4,5,6,7];return a[Math.floor(Math.random()*a.length)]})(),bot:!!bot,afk:false,dev:!bot&&name===DEV_NAME,rat:!bot&&name===RAT_NAME};room.players.push(p);return p}
 function viewG(room){const g=room.g;if(!g)return null;
  const own={};for(const i of Object.keys(g.own))own[i]={o:g.own[i].o,l:g.own[i].l,m:!!g.own[i].m,r:G.rent(g,+i)};
  return{rules:g.rules,players:g.players.map((p,i)=>({name:p.name,color:p.color,icon:room.players[i].icon,bot:room.players[i].bot,connected:isConn(room,room.players[i]),cash:p.cash,pos:p.pos,jail:p.jail,jt:p.jt||0,jf:p.jf||0,out:p.out,debt:!!p.debt})),
@@ -26,7 +30,12 @@ function view(room,me){const idx=room.players.findIndex(p=>p.pid===me),dev=idx>=
  rules:room.rules,lobby:room.players.map(p=>({name:p.name,color:p.color,icon:p.icon,bot:p.bot,connected:isConn(room,p)})),g:viewG(room),dev};
  if(idx>=0&&room.players[idx].rat){v.rat=1;const f=room.g&&room.g.force;v.rig=f?f[0]+f[1]:0}
  if(dev)v.devInfo={cards:G.CARDS.map(c=>c[0])};return v}
-function broadcast(room,events){scheduleSave(room);for(const c of room.clients){try{c.res.write('data: '+JSON.stringify({room:view(room,c.pid),events:events||[]})+'\n\n')}catch(e){}}}
+function recordGame(room){const g=room.g;if(!g||!g.over||room.rec)return;room.rec=1;const n=g.players.length;if(n<2)return;
+ for(let i=0;i<n;i++){const p=room.players[i];if(!p||!p.uid||p.bot)continue;
+  let nw=0;try{nw=g.players[i].out?0:G.netWorth(g,i)}catch(e){}
+  ACC.record(p.uid,{won:g.winner!=null&&g.players[i].name===g.winner,nw,n,map:g.rules&&g.rules.map,who:g.winner||''})}}
+function touchRoom(room){for(const p of room.players)if(p.uid)ACC.touch(p.uid)}
+function broadcast(room,events){if(room.g&&room.g.over&&!room.rec)recordGame(room);scheduleSave(room);for(const c of room.clients){try{c.res.write('data: '+JSON.stringify({room:view(room,c.pid),events:events||[]})+'\n\n')}catch(e){}}}
 function auctionTick(room){const g=room.g;if(!g||!g.auction)return;
  const now=Date.now();let ch=false;
  if(G.auctionSettle(g,now))ch=true;else if(G.botAuction(g,now))ch=true;
@@ -39,19 +48,20 @@ function ensureTurn(room,extra){clearTimeout(room.timer);const g=room.g;if(!room
  room.timer=setTimeout(()=>autoTurn(room,idx),((pl.bot||pl.afk)?1100:15000)+(extra||0)+Math.max(0,(room.holdUntil||0)-Date.now()))}
 function autoTurn(room,idx){const g=room.g;if(!g||g.over||g.cur!==idx)return;const pl=room.players[idx];if(!(pl.bot||!isConn(room,pl)))return;
  if(!pl.bot)pl.afk=true;const ev=[];G.autoPlay(g,ev);room.last=Date.now();broadcast(room,ev);ensureTurn(room,G.animMs(ev))}
-function removeRoom(room){clearTimeout(room.timer);for(const c of room.clients){try{c.res.end()}catch(e){}}rooms.delete(room.code);try{clearTimeout(saveT.get(room.code));saveT.delete(room.code)}catch(e){}if(saveOk)try{fs.unlinkSync(saveFile(room.code))}catch(e){}}
-async function create(req,res){const b=await body(req),name=clean(b.name);if(!name)return send(res,400,{error:'Enter a name first.'});
+function removeRoom(room){clearTimeout(room.timer);const us=room.players.map(p=>p.uid).filter(Boolean);setTimeout(()=>us.forEach(u=>ACC.touch(u)),0);for(const c of room.clients){try{c.res.end()}catch(e){}}rooms.delete(room.code);try{clearTimeout(saveT.get(room.code));saveT.delete(room.code)}catch(e){}if(saveOk)try{fs.unlinkSync(saveFile(room.code))}catch(e){}}
+async function create(req,res){const b=await body(req);let ac=null;if(b.tok){ac=ACC.byTok(b.tok);if(!ac)return send(res,401,{error:'Please sign in again.',auth:1})}const name=ac?ac.name:clean(b.name);if(!name)return send(res,400,{error:'Enter a name first.'});
  if(rooms.size>=500)return send(res,503,{error:'The server is full. Try again later.'});
  const room={code:newCode(),players:[],hostPid:null,rules:G.cleanRules(b.rules),started:false,g:null,clients:[],timer:null,last:Date.now()};
- const p=addPlayer(room,name,false);room.hostPid=p.pid;rooms.set(room.code,room);send(res,200,{code:room.code,pid:p.pid})}
-async function join(req,res){const b=await body(req),name=clean(b.name),room=rooms.get(String(b.code||'').trim().toUpperCase());
+ const p=addPlayer(room,name,false,ac&&ac.id);room.hostPid=p.pid;rooms.set(room.code,room);send(res,200,{code:room.code,pid:p.pid});if(ac)ACC.touch(ac.id)}
+async function join(req,res){const b=await body(req);let ac=null;if(b.tok){ac=ACC.byTok(b.tok);if(!ac)return send(res,401,{error:'Please sign in again.',auth:1})}const name=ac?ac.name:clean(b.name),room=rooms.get(String(b.code||'').trim().toUpperCase());
  if(!name)return send(res,400,{error:'Enter a name first.'});
  if(!room)return send(res,404,{error:'No game with that code.'});
+ if(ac){const ex=room.players.find(p=>p.uid===ac.id&&!p.bot);if(ex){if(isConn(room,ex))return send(res,400,{error:'You are already in that game on another tab.'});room.last=Date.now();send(res,200,{code:room.code,pid:ex.pid,rejoin:1});return broadcast(room)}}
  if(room.started){const rp=room.players.find(p=>!p.bot&&p.name.toLowerCase()===name.toLowerCase()&&!isConn(room,p));
   if(rp){room.last=Date.now();send(res,200,{code:room.code,pid:rp.pid,rejoin:1});return broadcast(room)}
   return send(res,400,{error:'That game has already started. To rejoin it, use the same name you played with (it has to be a player who is currently disconnected).'})}
  if(room.players.length>=room.rules.maxPlayers)return send(res,400,{error:'That game is full.'});
- const p=addPlayer(room,name,false);room.last=Date.now();send(res,200,{code:room.code,pid:p.pid});broadcast(room)}
+ const p=addPlayer(room,name,false,ac&&ac.id);room.last=Date.now();send(res,200,{code:room.code,pid:p.pid});broadcast(room);if(ac)touchRoom(room)}
 async function actH(req,res){const b=await body(req),room=rooms.get(String(b.code||'').toUpperCase());
  const me=room?room.players.findIndex(p=>p.pid&&p.pid===b.pid):-1;
  if(!room||me<0)return send(res,404,{error:'That game is no longer available.'});
@@ -65,7 +75,7 @@ async function actH(req,res){const b=await body(req),room=rooms.get(String(b.cod
   case 'addBot':{if(!isHost||room.started)return err('Not now.');if(room.players.length>=room.rules.maxPlayers)return err('The game is full.');
    const nm=G.BOT_NAMES.find(n=>!room.players.some(p=>p.name===n))||'Bot';addPlayer(room,nm,true);break}
   case 'kick':{if(!isHost||room.started)return err('Not now.');const k=+b.idx,t=room.players[k];if(!t||t.bot||k===me)return err('You cannot kick that player.');
-   room.players.splice(k,1);for(const c of room.clients.filter(x=>x.pid===t.pid)){try{c.res.write('data: '+JSON.stringify({kicked:1})+'\n\n');c.res.end()}catch(e){}}room.clients=room.clients.filter(x=>x.pid!==t.pid);break}
+   room.players.splice(k,1);if(t.uid)ACC.touch(t.uid);for(const c of room.clients.filter(x=>x.pid===t.pid)){try{c.res.write('data: '+JSON.stringify({kicked:1})+'\n\n');c.res.end()}catch(e){}}room.clients=room.clients.filter(x=>x.pid!==t.pid);break}
   case 'rig':{const q=room.players[me];if(!q||!q.rat||!g||g.over)return err('Not allowed.');const n=Math.trunc(+b.n);
    if(!n){g.force=null;return send(res,200,{ok:1})}if(!(n>=2&&n<=12))return err('2 to 12.');const lo=Math.max(1,n-6),hi=Math.min(6,n-1),a=lo+Math.floor(Math.random()*(hi-lo+1));g.force=[a,n-a];return send(res,200,{ok:1})}
   case 'removeBot':{if(!isHost||room.started)return err('Not now.');const p=room.players[+b.idx];if(!p||!p.bot)return err('Not a bot.');room.players.splice(+b.idx,1);break}
@@ -74,9 +84,7 @@ async function actH(req,res){const b=await body(req),room=rooms.get(String(b.cod
    room.started=true;room.g=G.newGame(room.players,room.rules);room.holdUntil=process.env.NO_SHUFFLE?0:Date.now()+8000;room.players.forEach(p=>p.afk=false);break}
   case 'rematch':{if(!isHost||!room.started||!room.g.over)return err('Not now.');clearTimeout(room.timer);
    room.players=room.players.filter(p=>!p.left&&(p.bot||isConn(room,p)));
-   if(room.players.length<2||room.players.length>room.rules.maxPlayers){room.started=false;room.g=null;break}
-   for(let i=room.players.length-1;i>0&&!process.env.NO_SHUFFLE;i--){const j=Math.floor(Math.random()*(i+1));[room.players[i],room.players[j]]=[room.players[j],room.players[i]]}
-   room.g=G.newGame(room.players,room.rules);room.holdUntil=process.env.NO_SHUFFLE?0:Date.now()+8000;room.players.forEach(p=>p.afk=false);break}
+   room.started=false;room.g=null;room.rec=0;room.players.forEach(p=>p.afk=false);break}
   case 'lobby':{if(!isHost||!room.started||!room.g.over)return err('Not now.');room.started=false;room.g=null;clearTimeout(room.timer);break}
   case 'roll':{if(!g||g.over||g.cur!==me||g.phase!=='roll'||g.auction)return err('Not now.');const ev=[],e=G.doRoll(g,ev,false);if(e)return err(e);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
   case 'buy':{if(!g||g.over||g.cur!==me||g.phase!=='buy'||g.pending==null)return err('Not now.');G.buy(g,g.players[me]);g.phase='act';break}
@@ -101,14 +109,17 @@ async function actH(req,res){const b=await body(req),room=rooms.get(String(b.cod
   case 'dev':{if(!room.players[me].dev||!g)return err('Not allowed.');
    if(b.op==='reset'){room.g=G.newGame(room.players,room.rules);broadcast(room);ensureTurn(room);return send(res,200,{ok:1})}
    const ev=[],e=G.dev(g,ev,b);if(e)return err(e);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
-  case 'leave':{const lv=room.players[me];
+  case 'leave':{const lv=room.players[me],lu=lv.uid;
+   if(lu&&room.started&&g&&!g.over&&g.players.length>1){let nw=0;try{nw=G.netWorth(g,me)}catch(e){}ACC.record(lu,{won:false,left:true,nw,n:g.players.length,map:g.rules&&g.rules.map,who:''})}
+   if(lu)lv.uid=null;
    if(!room.started)room.players.splice(me,1);else{lv.bot=true;lv.left=true}
+   if(lu)ACC.touch(lu);
    const humans=room.players.filter(p=>!p.bot);
    if(!humans.length){send(res,200,{ok:1});return removeRoom(room)}
    if(lv.pid===room.hostPid)room.hostPid=humans[0].pid;
    break}
   default:return err('Unknown action.')}
- if(g)G.autoSettle(g);broadcast(room);ensureTurn(room);send(res,200,{ok:1})}
+ if(g)G.autoSettle(g);broadcast(room);if(b.type==='start'||b.type==='rematch'||b.type==='lobby')touchRoom(room);ensureTurn(room);send(res,200,{ok:1})}
 function events(req,res,u){const room=rooms.get((u.searchParams.get('code')||'').toUpperCase()),pid=u.searchParams.get('pid'),pl=room&&pid&&room.players.find(p=>p.pid===pid);
  if(!pl)return send(res,404,{error:'gone'});
  res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});
@@ -121,6 +132,7 @@ function serveStatic(p,res){let f=p==='/'?'/index.html':decodeURIComponent(p);co
   res.writeHead(200,{'Content-Type':MIME[path.extname(fp)]||'application/octet-stream','Cache-Control':'no-cache'});res.end(d)})}
 const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://x');
  if(req.method==='GET'&&u.pathname==='/healthz'){res.end('ok');return}
+ if(await ACC.route(req,res,u,{send,body}))return;
  if(req.method==='GET'&&u.pathname==='/api/events')return events(req,res,u);
  if(req.method==='POST'&&u.pathname==='/api/create')return await create(req,res);
  if(req.method==='POST'&&u.pathname==='/api/join')return await join(req,res);
@@ -139,17 +151,17 @@ function writeRoom(room){if(!saveOk)return;try{
  if(!rooms.has(room.code)||(room.g&&room.g.over)){try{fs.unlinkSync(saveFile(room.code))}catch(e){}return}
  fs.mkdirSync(DATA_DIR,{recursive:true});
  const snap={v:1,code:room.code,hostPid:room.hostPid,rules:room.rules,started:room.started,g:room.g,gd:room.gd||null,drafts:room.drafts||{},saved:Date.now(),
-  players:room.players.map(p=>({pid:p.pid,name:p.name,color:p.color,icon:p.icon,bot:p.bot,dev:p.dev,rat:p.rat}))};
+  players:room.players.map(p=>({uid:p.uid,pid:p.pid,name:p.name,color:p.color,icon:p.icon,bot:p.bot,dev:p.dev,rat:p.rat}))};
  const f=saveFile(room.code),tmp=f+'.tmp';fs.writeFileSync(tmp,JSON.stringify(snap));fs.renameSync(tmp,f)}catch(e){console.error('save failed, turning saving off:',e.message);saveOk=false}}
 function scheduleSave(room){if(!saveOk||saveT.has(room.code))return;saveT.set(room.code,setTimeout(()=>{saveT.delete(room.code);writeRoom(room)},400))}
 function loadRooms(){if(!SAVE_ON)return 0;let n=0;try{fs.mkdirSync(DATA_DIR,{recursive:true});
  for(const f of fs.readdirSync(DATA_DIR)){if(!/^[A-Z0-9]{5}\.json$/.test(f))continue;try{
   const s=JSON.parse(fs.readFileSync(path.join(DATA_DIR,f),'utf8'));if(!s||s.v!==1||!Array.isArray(s.players)||!s.players.length||(s.g&&s.g.over)||rooms.has(s.code))continue;
   if(s.started&&!(s.g&&Array.isArray(s.g.players)&&s.g.players.length===s.players.length))continue;
-  const room={code:s.code,players:s.players.map(p=>({pid:p.pid,name:p.name,color:p.color,icon:p.icon,bot:!!p.bot,afk:false,dev:!!p.dev,rat:!!p.rat})),hostPid:s.hostPid,rules:G.cleanRules(s.rules),started:!!s.started,g:s.g||null,gd:s.gd||null,drafts:s.drafts||{},clients:[],timer:null,last:Date.now()};
+  const room={code:s.code,players:s.players.map(p=>({uid:p.uid||null,pid:p.pid,name:p.name,color:p.color,icon:p.icon,bot:!!p.bot,afk:false,dev:!!p.dev,rat:!!p.rat})),hostPid:s.hostPid,rules:G.cleanRules(s.rules),started:!!s.started,g:s.g||null,gd:s.gd||null,drafts:s.drafts||{},clients:[],timer:null,last:Date.now()};
   rooms.set(room.code,room);n++;if(room.started)ensureTurn(room)}catch(e){console.error('skipped bad save',f,e.message)}}}catch(e){console.error('could not read saves:',e.message)}
  return n}
 if(require.main===module){const n=loadRooms();if(n)console.log('Restored '+n+' saved game'+(n>1?'s':''));server.listen(PORT,()=>console.log('Tassie Rich listening on '+PORT+(SAVE_ON?' (saving games to '+DATA_DIR+')':'')))}
-function flushSaves(){for(const room of rooms.values())writeRoom(room)}
+function flushSaves(){for(const room of rooms.values())writeRoom(room);ACC.flush()}
 if(require.main===module)for(const sg of ['SIGTERM','SIGINT'])process.on(sg,()=>{try{flushSaves()}catch(e){}process.exit(0)});
 module.exports=server;

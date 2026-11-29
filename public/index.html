@@ -417,6 +417,25 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
 #dev select,#dev input[type=number]{font:13px system-ui,sans-serif;padding:4px;max-width:170px;background:var(--tile);color:var(--ink);border:1px solid var(--line)}
 #dev input[type=number]{width:90px}
 #dev button{padding:5px 8px;font-size:12px}
+
+#acv{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}#acv[hidden]{display:none}
+#acv .ob{width:min(96vw,620px);max-height:90vh}
+.actabs{display:flex;gap:6px;margin:6px 0 4px}.actabs button{flex:1;padding:8px!important;border:2px solid var(--line)!important;background:transparent!important;color:var(--ink)!important;font-weight:700}.actabs button.on{background:var(--ink)!important;color:var(--panel)!important;border-color:var(--ink)!important}
+#acv label{display:block;font-weight:600;font-size:13px;margin:10px 0 3px;color:var(--ink)}#acv input[type=text],#acv input[type=email],#acv input[type=password]{width:100%;box-sizing:border-box;font:16px system-ui,sans-serif;padding:9px;border:2px solid var(--line);background:var(--tile);color:var(--ink);border-radius:0}
+.acerr{color:#c0392b;font-weight:600;font-size:13px;min-height:18px;margin-top:8px}.acgo{width:100%;margin-top:6px;padding:11px!important;font-size:16px!important}
+.acor{display:flex;align-items:center;gap:8px;margin:12px 0;color:var(--muted);font-size:12px}.acor:before,.acor:after{content:"";flex:1;height:1px;background:var(--line)}
+.acg{display:block;text-align:center;text-decoration:none;border:2px solid var(--line);padding:10px;font-weight:700;color:var(--ink);background:var(--tile)}
+.acst{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.acst div{border:2px solid var(--line);padding:8px 4px;text-align:center}.acst b{display:block;font:800 22px system-ui;color:var(--ink)}.acst span{font-size:11px;color:var(--muted)}
+.ach{font:800 13px system-ui;letter-spacing:.06em;text-transform:uppercase;margin:16px 0 6px;color:var(--ink);display:flex;align-items:center;gap:8px}
+.acrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink);flex-wrap:wrap}.acrow .nm{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis}.acrow .sp{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.acd{width:10px;height:10px;border-radius:50%;background:#9aa;flex:none}.acd.on{background:#2ecc71}.acd.pl{background:#e6a817}
+.acm{color:var(--muted);font-size:12px}.acw{color:#1e8449;font-weight:800}.acl{color:#c0392b;font-weight:800}
+.acadd{display:flex;gap:6px}.acadd input{flex:1;min-width:0}
+.acb{background:var(--accent);color:#fff;border-radius:999px;padding:0 6px;font-size:11px;margin-left:4px}
+#invb{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:65;display:flex;flex-direction:column;gap:6px;width:min(94vw,420px)}
+#invb .iv{background:var(--ink);color:var(--bg);padding:10px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 24px #0007;font-size:14px}#invb .iv span{flex:1}
+#invb .iv button{padding:5px 10px;font-size:13px}
+.hero .hbtn #btnAcct{font-size:max(3cqw,12px)}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;font-weight:600;z-index:40;max-width:90vw}
 #toast[hidden]{display:none}
 
@@ -557,7 +576,7 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
 <body>
 <section class="scr" id="scr-conn"><div class="card"><h2>Connecting…</h2><p class="sub">Rejoining your game.</p></div></section>
 
-<section class="scr" id="scr-menu" hidden><div class="hero"><div class="hbg" id="hero-bg"></div><div class="hui"><p class="htag">Buy up Tasmania with your mates.</p><div class="hbtn"><button class="big" id="btnHost">Host a game</button><button class="big alt" id="btnJoin">Join a game</button><button class="big" id="btnRejoin" hidden>Rejoin your game</button></div></div></div>
+<section class="scr" id="scr-menu" hidden><div class="hero"><div class="hbg" id="hero-bg"></div><div class="hui"><p class="htag">Buy up Tasmania with your mates.</p><div class="hbtn"><button class="big" id="btnHost">Host a game</button><button class="big alt" id="btnJoin">Join a game</button><button class="big" id="btnRejoin" hidden>Rejoin your game</button><button class="big alt" id="btnAcct">Sign in</button></div></div></div>
 </section>
 
 <section class="scr" id="scr-name" hidden><div class="card">
@@ -603,7 +622,7 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
   <button class="big" id="lb-start">Start game</button>
  </div>
  <p class="sub" id="lb-wait" style="margin-top:16px">Waiting for the host to start.</p>
- <div class="row"><button class="alt" id="lb-leave">Leave</button></div>
+ <div class="row"><button class="alt" id="lb-leave">Leave</button><button class="alt" id="lb-friends">Friends</button></div>
 </div></section>
 
 <section class="scr" id="scr-game" hidden>
@@ -636,7 +655,7 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
  <div class="r"><b>Trigger</b><select id="dv-e"></select><button id="dv-ev">Run</button></div>
  <div class="r"><b>Other</b><button id="dv-auc">Auction tile</button><button id="dv-bust">Bankrupt player</button><button id="dv-reset">Restart game</button></div>
 </div>
-<div id="modal"></div><div id="ovl" hidden></div><div id="tov" hidden></div><div id="aov" class="aov" hidden></div><div id="toast" hidden></div>
+<div id="invb"></div><div id="acv" hidden></div><div id="modal"></div><div id="ovl" hidden></div><div id="tov" hidden></div><div id="aov" class="aov" hidden></div><div id="toast" hidden></div>
 <script>
 const GC={br:'#7a4e2d',lb:'#6fc0d6',pk:'#d86fa0',or:'#e8883a',rd:'#c63d2f',yl:'#e6c032',gr:'#3d9160',bl:'#2c5cb0'};
 const T=[["START","s"],["Zeehan","p",60,"br"],["PAYG Instalment","y"],["Queenstown","p",60,"br"],["Parks and Wildlife","n"],["Spirit of Tasmania","t",200],
@@ -909,19 +928,19 @@ fillOpts('rl-cash',[[1000,'$1,000'],[1250,'$1,250'],[1500,'$1,500'],[2000,'$2,00
 fillOpts('rl-go',[[100,'$100'],[150,'$150'],[175,'$175'],[200,'$200'],[300,'$300'],[500,'$500']]);fillOpts('rl-lim',[[0,'No limit'],[20,'20 turns each'],[30,'30 turns each'],[40,'40 turns each'],[50,'50 turns each']]);
 let RMAP='std';
 function miniMap(n){const S=n+1,cs=100/S,pal=['#7a4e2d','#6fc0d6','#d86fa0','#e8883a','#c63d2f','#e6c032','#3d9160','#2c5cb0'];let h='';for(let k=0;k<4*(S-1);k++){const side=Math.floor(k/(S-1)),j=k%(S-1);const [x,y]=side===0?[j,0]:side===1?[S-1,j]:side===2?[S-1-j,S-1]:[0,S-1-j];h+=`<rect x="${x*cs+.6}" y="${y*cs+.6}" width="${cs-1.2}" height="${cs-1.2}" fill="${j===0?'#222':pal[(k*3)%8]}"/>`}return `<svg viewBox="0 0 100 100" width="64" height="64"><rect width="100" height="100" fill="#000"/>${h}</svg>`}
-function fillMax(){const v=+$('#rl-max').value,q=RMAP==='quick'||RMAP==='grand',w=RMAP==='wild';fillOpts('rl-max',(q?[2]:w?[2,3]:[2,3,4,5,6,7,8]).map(n=>[n,n+' players']));$('#rl-max').value=q?2:w?(v===2?2:3):(v>=2&&v<=8?v:4)}
+function fillMax(){const v=+$('#rl-max').value,q=RMAP==='quick'||RMAP==='grand',w=RMAP==='wild';fillOpts('rl-max',(q?[2]:[2,3,4,5,6,7,8]).map(n=>[n,n+' players']));$('#rl-max').value=q?2:(v>=2&&v<=8?v:(w?3:4))}
 let RMOPEN=false;
 function renderMapPick(){const MAPS=[['std','Standard Map','40 tiles · recommended for 2–4 players',10],['big','Large Map','48 tiles · for 3–6 players',12],['quick','Quick Duel','24 tiles · fast 2-player game',5],['grand','Grand Duel','32 tiles · longer 2-player game',7],['wild','Tassie Mega','60 tiles · wormholes, weather and the Devil\'s Lane · 2–3 players',14]];
  const card=(m,on)=>`<button type="button" class="mapc${on?' on':''}" data-m="${m[0]}" aria-pressed="${on}">${miniMap(m[3])}<span><b>${m[1]}</b><small>${m[2]}</small></span></button>`;
  if(!RMOPEN){const m=MAPS.find(x=>x[0]===RMAP)||MAPS[0];$('#rl-map').innerHTML=`<div class="mcur"><div class="mapc on" style="cursor:default">${miniMap(m[3])}<span><b>${m[1]}</b><small>${m[2]}</small></span></div><button type="button" class="alt" id="rl-chg">Change map</button></div>`;
   $('#rl-chg').onclick=()=>{RMOPEN=true;renderMapPick()};return}
  $('#rl-map').innerHTML=MAPS.map(m=>card(m,RMAP===m[0])).join('');
- document.querySelectorAll('#rl-map [data-m]').forEach(b=>b.onclick=()=>{const was=RMAP,PRE={quick:[1000,150,1.5,30],grand:[1250,175,1.25,40],wild:[2000,300,1,0]};RMAP=b.dataset.m;fillMax();if(PRE[RMAP]){const p=PRE[RMAP];$('#rl-cash').value=p[0];$('#rl-go').value=p[1];$('#rl-rent').value=p[2];$('#rl-lim').value=p[3]}else if(PRE[was]){$('#rl-cash').value=1500;$('#rl-go').value=200;$('#rl-rent').value=1;$('#rl-lim').value=0}RMOPEN=false;renderMapPick()})}
+ document.querySelectorAll('#rl-map [data-m]').forEach(b=>b.onclick=()=>{const was=RMAP,PRE={quick:[1000,150,1.5,30],grand:[1250,175,1.25,40],wild:[2000,300,1,0]};RMAP=b.dataset.m;fillMax();if(RMAP==='wild'&&was!=='wild')$('#rl-max').value=3;if(PRE[RMAP]){const p=PRE[RMAP];$('#rl-cash').value=p[0];$('#rl-go').value=p[1];$('#rl-rent').value=p[2];$('#rl-lim').value=p[3]}else if(PRE[was]){$('#rl-cash').value=1500;$('#rl-go').value=200;$('#rl-rent').value=1;$('#rl-lim').value=0}RMOPEN=false;renderMapPick()})}
 fillOpts('rl-max',[2,3,4,5,6,7,8].map(n=>[n,n+' players']));$('#rl-max').value=4;
 fillOpts('rl-rent',[[0.5,'Half (×0.5)'],[1,'Normal (×1)'],[1.25,'Up (×1.25)'],[1.5,'High (×1.5)'],[2,'Double (×2)']]);
 function setRules(r){RMOPEN=false;RMAP=['big','quick','grand','wild'].includes(r.map)?r.map:'std';fillMax();$('#rl-lim').value=r.turnLimit||0;renderMapPick();$('#rl-cash').value=r.startCash;$('#rl-go').value=r.goSalary;$('#rl-max').value=r.maxPlayers;$('#rl-rent').value=r.rentMult;$('#rl-dbl').checked=r.fullSetDouble;$('#rl-cas').checked=r.casino;$('#rl-pok').checked=r.pokies;$('#rl-auc').checked=r.auctions!==false;$('#rl-trd').checked=r.trading!==false}
 const getRules=()=>({startCash:+$('#rl-cash').value,goSalary:+$('#rl-go').value,maxPlayers:+$('#rl-max').value,rentMult:+$('#rl-rent').value,fullSetDouble:$('#rl-dbl').checked,casino:$('#rl-cas').checked,pokies:$('#rl-pok').checked,auctions:$('#rl-auc').checked,trading:$('#rl-trd').checked,turnLimit:+$('#rl-lim').value,map:RMAP});
-function goName(m){mode=m;$('#nm-title').textContent=m==='host'?'Host a game':'Join a game';$('#codeRow').hidden=m==='host';$('#nm-err').textContent='';$('#name').value=ld('tr_name')||'';show('name');$('#name').focus()}
+function goName(m){mode=m;$('#nm-title').textContent=m==='host'?'Host a game':'Join a game';$('#codeRow').hidden=m==='host';$('#nm-err').textContent='';$('#name').value=AC.tok&&AC.name?AC.name:ld('tr_name')||'';$('#name').readOnly=!!(AC.tok&&AC.name);show('name');if(!$('#name').readOnly)$('#name').focus()}
 $('#btnRejoin').onclick=()=>{let sv0=null;try{sv0=JSON.parse(ld('tr_session')||'null')}catch(e){}if(sv0&&sv0.code&&sv0.pid){SES=sv0;connect()}};
 const rejoinBtn=()=>{let x=null;try{x=JSON.parse(ld('tr_session')||'null')}catch(e){}const b=$('#btnRejoin');if(b){b.hidden=!(x&&x.code&&x.pid);if(x&&x.code)b.textContent='Rejoin your game ('+x.code+')'}};
 $('#btnHost').onclick=()=>goName('host');$('#btnJoin').onclick=()=>goName('join');
@@ -931,13 +950,13 @@ $('#nameGo').onclick=async()=>{const name=$('#name').value.trim(),err=$('#nm-err
  sv('tr_name',name);
  if(mode==='host'){editing=false;setRules(DEF);$('#rulesGo').textContent='Create game';$('#rl-err').textContent='';show('rules')}
  else{const code=$('#code').value.trim().toUpperCase();if(!code){err.textContent='Enter the game code.';return}
-  const r=await api('/api/join',{code,name});if(r.error){err.textContent=r.error;return}begin(r)}};
+  const r=await api('/api/join',{code,name,tok:AC.tok||undefined});if(r.error){if(r.auth)acOut();err.textContent=r.error;return}begin(r)}};
 $('#name').onkeydown=$('#code').onkeydown=e=>{if(e.key==='Enter')$('#nameGo').click()};
 $('#rulesBack').onclick=()=>{if(editing){editing=false;route()}else show('name')};
 $('#rulesGo').onclick=async()=>{
  if(editing){const r=await act('rules',{rules:getRules()});if(!r.error){editing=false;route()}return}
- const r=await api('/api/create',{name:ld('tr_name')||'Player',rules:getRules()});
- if(r.error){$('#rl-err').textContent=r.error;return}begin(r)};
+ const r=await api('/api/create',{name:ld('tr_name')||'Player',rules:getRules(),tok:AC.tok||undefined});
+ if(r.error){if(r.auth)acOut();$('#rl-err').textContent=r.error;return}begin(r)};
 
 /* ---------- connection ---------- */
 function begin(r){SES={code:r.code,pid:r.pid};sv('tr_session',JSON.stringify(SES));history.replaceState(null,'','/?room='+r.code);connect()}
@@ -1498,6 +1517,82 @@ $('#dv-ev').onclick=()=>{const [k,i]=gv('dv-e').split(':');dv('event',{p:DP(),ki
 $('#dv-auc').onclick=()=>dv('auction',{tile:DT()});
 $('#dv-bust').onclick=()=>dv('bust',{p:DP()});
 $('#dv-reset').onclick=()=>{if(confirm('Restart the game with the same players and rules?'))dv('reset')};
+
+
+/* ---------- accounts, friends, records ---------- */
+const AC={tok:null,name:'',me:null,es:null,google:false,view:'auth',tab:'in',err:'',dis:{}};
+try{AC.tok=localStorage.getItem('tr_tok')||null}catch(e){}
+const MAPN={std:'Classic',big:'Big',quick:'Quick',grand:'Grand',wild:'Tassie Mega'};
+const mny=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString();
+function acOut(msg){const t=AC.tok;AC.tok=null;AC.name='';AC.me=null;try{localStorage.removeItem('tr_tok')}catch(e){}if(AC.es){AC.es.close();AC.es=null}if(t)api('/api/auth/logout',{tok:t});acLabels();acRender();if(msg)toast(msg)}
+function acLabels(){const m=AC.me,n=m?m.reqIn.length+m.inv.length:0,b=n?`<span class="acb">${n}</span>`:'';
+ const a=$('#btnAcct');if(a)a.innerHTML=AC.tok?esc(AC.name||'Account')+b:'Sign in';const f=$('#lb-friends');if(f){f.innerHTML=(AC.tok?'Friends':'Sign in')+b}
+ const sv=AC.tok&&AC.name;const nm=$('#name');if(nm&&sv&&!$('#scr-name').hidden){nm.value=AC.name;nm.readOnly=true}}
+function acSession(r){AC.tok=r.tok;AC.name=r.name;try{localStorage.setItem('tr_tok',r.tok)}catch(e){}acStream();acLabels()}
+function acStream(){if(AC.es){AC.es.close();AC.es=null}if(!AC.tok)return;const my=AC.es=new EventSource('/api/acct/events?tok='+encodeURIComponent(AC.tok));
+ my.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.me){AC.me=m.me;AC.name=m.me.name;acLabels();acInv();if(!$('#acv').hidden)acRender()}}catch(err){}};
+ my.onerror=async()=>{if(my.readyState!==2)return;let st=0;try{const r=await fetch(my.url);st=r.status;try{r.body&&r.body.cancel()}catch(e){}}catch(e){st=0}
+  if(AC.es!==my)return;if(st===401)acOut('You were signed out. Please sign in again.');else setTimeout(()=>{if(AC.es===my)acStream()},3000)}}
+function acInv(){const m=AC.me,box=$('#invb');if(!m||!AC.tok){box.innerHTML='';return}
+ const l=m.inv.filter(i=>!AC.dis[i.code+i.from]);box.innerHTML=l.map(i=>`<div class="iv"><span><b>${esc(i.from)}</b> invited you to a game (${esc(i.code)})</span><button data-j="${esc(i.code)}">Join</button><button class="alt" data-x="${esc(i.code)}" data-f="${esc(i.from)}">No</button></div>`).join('');
+ box.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>acJoin(b.dataset.j));
+ box.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{AC.dis[b.dataset.x+b.dataset.f]=1;acAct('clearInv',{code:b.dataset.x});acInv()})}
+async function acJoin(code){
+ if(SES){if(R&&R.started&&!(R.g&&R.g.over)){toast('Finish or leave your current game first.');return}await leave()}
+ const r=await api('/api/join',{code,tok:AC.tok});if(r.error){if(r.auth)acOut();toast(r.error);return}acClose();begin(r)}
+async function acAct(op,extra){const r=await api('/api/acct',Object.assign({tok:AC.tok,op},extra||{}));
+ if(r.auth){acOut('Please sign in again.');return r}if(r.error){AC.err=r.error;acRender();return r}
+ if(r.me){AC.me=r.me;acLabels();acInv()}AC.err='';if(r.note)toast(r.note);acRender();return r}
+function acOpen(){const v=$('#acv');v.hidden=false;AC.err='';acRender()}
+function acClose(){$('#acv').hidden=true}
+function acRender(){const v=$('#acv');if(v.hidden)return;
+ v.innerHTML='<div class="ob" role="dialog" aria-label="Account">'+(AC.tok&&AC.me?acProfile():AC.tok?'<h2>Account</h2><p>Loading…</p>':acAuth())+'</div>';
+ v.onclick=e=>{if(e.target===v)acClose()};acBind()}
+function acAuth(){const up=AC.tab==='up';
+ return `<h2>Account</h2><p>Sign in to keep a win/loss record and add friends. You can always play as a guest.</p>
+ <div class="actabs"><button data-tab="in" class="${up?'':'on'}">Sign in</button><button data-tab="up" class="${up?'on':''}">Create account</button></div>
+ <form id="acf" autocomplete="on">
+ ${up?'<label for="acn">Username (what friends will search for)</label><input type="text" id="acn" maxlength="16" autocomplete="username" autocapitalize="off">':''}
+ <label for="ace">Email</label><input type="email" id="ace" autocomplete="email">
+ <label for="acp">Password${up?' (8+ characters)':''}</label><input type="password" id="acp" autocomplete="${up?'new-password':'current-password'}">
+ <div class="acerr" id="acerr">${esc(AC.err)}</div>
+ <button class="acgo" type="submit">${up?'Create account':'Sign in'}</button></form>
+ ${AC.google?'<div class="acor">or</div><a class="acg" href="/auth/google">Continue with Google</a>':''}
+ <div class="btns"><button class="alt" id="acx">Close</button></div>`}
+function acProfile(){const m=AC.me,r=m.rec,wr=r.p?Math.round(100*r.w/r.p)+'%':'-',rm=m.room;
+ const st=f=>f.playing?'<span class="acm">in a game</span>':f.room?`<span class="acm">in room ${esc(f.room)}</span>`:f.online?'<span class="acm">online</span>':'<span class="acm">offline</span>';
+ const frs=m.friends.slice().sort((a,b)=>(b.online-a.online)||a.name.localeCompare(b.name));
+ return `<h2>${esc(m.name)}</h2><p style="margin:0">${m.email?esc(m.email):'Signed in with Google'}${m.google&&m.email?' · Google linked':''}</p>
+ <div class="acst"><div><b>${r.p}</b><span>Played</span></div><div><b>${r.w}</b><span>Wins</span></div><div><b>${r.l}</b><span>Losses</span></div><div><b>${wr}</b><span>Win rate</span></div></div>
+ ${r.p?`<p class="acm" style="margin:0">Best final net worth ${mny(r.best)} · worst ${mny(r.worst)}</p>`:'<p class="acm" style="margin:0">No games on record yet. Your result is saved when a game ends.</p>'}
+ ${m.reqIn.length?`<div class="ach">Friend requests</div>${m.reqIn.map(n=>`<div class="acrow"><span class="nm">${esc(n)}</span><span class="sp"><button class="sm" data-op="accept" data-n="${esc(n)}">Accept</button><button class="sm alt" data-op="decline" data-n="${esc(n)}">Decline</button></span></div>`).join('')}`:''}
+ <div class="ach">Friends</div>
+ <div class="acadd"><input type="text" id="acfn" maxlength="16" placeholder="Add a friend by username" autocapitalize="off"><button class="sm" id="acfa">Add</button></div>
+ <div class="acerr" id="acerr">${esc(AC.err)}</div>
+ ${frs.length?frs.map(f=>`<div class="acrow"><span class="acd ${f.playing?'pl':f.online?'on':''}"></span><span class="nm">${esc(f.name)}</span>${st(f)}<span class="sp">${f.room?`<button class="sm" data-join="${esc(f.room)}">Join</button>`:''}${rm&&f.online&&!f.room&&!f.playing?`<button class="sm" data-op="invite" data-n="${esc(f.name)}">Invite</button>`:''}<button class="sm alt" data-op="remove" data-n="${esc(f.name)}" data-sure="1" title="Remove friend">✕</button></span></div>`).join(''):'<p class="acm">No friends yet. Add someone by their username.</p>'}
+ ${m.reqOut.length?`<p class="acm" style="margin:8px 0 0">Waiting on: ${m.reqOut.map(n=>`${esc(n)} <a href="#" data-op="cancel" data-n="${esc(n)}">cancel</a>`).join(', ')}</p>`:''}
+ ${m.friends.length?`<div class="ach">Friends scoreboard</div>${m.board.map((f,i)=>`<div class="acrow"><b style="width:20px">${i+1}</b><span class="nm">${esc(f.name)}${f.name===m.name?' (you)':''}</span><span class="sp"><span class="acw">${f.w}W</span><span class="acl">${f.l}L</span><span class="acm">${f.p} played</span></span></div>`).join('')}`:''}
+ <div class="ach">Recent games</div>
+ ${m.recent.length?m.recent.map(g=>`<div class="acrow"><span class="${g.won?'acw':'acl'}">${g.won?'Won':g.left?'Left':'Lost'}</span><span>${mny(g.nw)}</span><span class="acm">${g.n} players · ${esc(MAPN[g.map]||'Classic')}${g.won||!g.who?'':' · won by '+esc(g.who)}</span><span class="sp acm">${new Date(g.t).toLocaleDateString()}</span></div>`).join(''):'<p class="acm">Nothing yet.</p>'}
+ <div class="btns"><button class="alt" id="acx">Close</button><button class="alt" id="acre">Change username</button><button class="alt" id="aclo">Sign out</button></div>`}
+function acBind(){const v=$('#acv'),x=$('#acx');if(x)x.onclick=acClose;
+ v.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{AC.tab=b.dataset.tab;AC.err='';acRender()});
+ const f=$('#acf');if(f)f.onsubmit=async e=>{e.preventDefault();const up=AC.tab==='up',body={email:$('#ace').value,password:$('#acp').value};if(up)body.name=$('#acn').value;
+  const r=await api(up?'/api/auth/signup':'/api/auth/login',body);if(r.error){AC.err=r.error;$('#acerr').textContent=r.error;return}AC.err='';acSession(r);acRender()};
+ const lo=$('#aclo');if(lo)lo.onclick=()=>{acOut();acClose()};
+ const fa=$('#acfa');if(fa){const go=()=>{const n=$('#acfn').value.trim();if(n)acAct('add',{name:n})};fa.onclick=go;$('#acfn').onkeydown=e=>{if(e.key==='Enter')go()}}
+ const re=$('#acre');if(re)re.onclick=()=>{v.querySelector('.ob').innerHTML=`<h2>Change username</h2><label for="acnn">New username</label><input type="text" id="acnn" maxlength="16" value="${esc(AC.me.name)}" autocapitalize="off"><div class="acerr" id="acerr"></div><div class="btns"><button id="acns">Save</button><button class="alt" id="acnc">Cancel</button></div>`;
+  $('#acnc').onclick=()=>{AC.err='';acRender()};$('#acns').onclick=async()=>{const r=await api('/api/acct',{tok:AC.tok,op:'rename',name:$('#acnn').value.trim()});if(r.auth){acOut();return}if(r.error){$('#acerr').textContent=r.error;return}AC.me=r.me;AC.name=r.me.name;acLabels();AC.err='';acRender()}};
+ v.querySelectorAll('[data-op]').forEach(b=>b.onclick=e=>{e.preventDefault();if(b.dataset.sure&&b.textContent!=='Sure?'){b.textContent='Sure?';setTimeout(()=>{if(b.isConnected)b.textContent='✕'},2500);return}acAct(b.dataset.op,{name:b.dataset.n})});
+ v.querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>acJoin(b.dataset.join))}
+$('#btnAcct').onclick=acOpen;$('#lb-friends').onclick=acOpen;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#acv').hidden)acClose()});
+(async function acInit(){
+ try{const c=await (await fetch('/api/auth/config')).json();AC.google=!!c.google}catch(e){}
+ const h=location.hash||'';
+ if(/^#gt=/.test(h)){const t=h.slice(4);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}const r=await api('/api/auth/ticket',{t});if(r.error)toast(r.error);else{acSession(r);acOpen()}}
+ else if(/^#ge=/.test(h)){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}toast(decodeURIComponent(h.slice(4)))}
+ if(AC.tok&&!AC.es)acStream();acLabels()})();
 
 /* ---------- start-up ---------- */
 (function init(){

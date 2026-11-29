@@ -59,7 +59,7 @@ const rnd=n=>Math.floor(Math.random()*n);
 const pk=(v,a,d)=>a.includes(v)?v:d;
 function cleanRules(r){r=r||{};return{
  startCash:pk(+r.startCash,[1000,1250,1500,2000,3000],1500),goSalary:pk(+r.goSalary,[100,150,175,200,300,500],200),
- map:pk(r.map,['std','big','quick','grand','wild'],'std'),maxPlayers:r.map==='quick'||r.map==='grand'?2:r.map==='wild'?pk(+r.maxPlayers,[2,3],3):pk(+r.maxPlayers,[2,3,4,5,6,7,8],4),turnLimit:pk(+r.turnLimit,[0,20,30,40,50],0),rentMult:pk(+r.rentMult,[0.5,1,1.25,1.5,2],1),
+ map:pk(r.map,['std','big','quick','grand','wild'],'std'),maxPlayers:r.map==='quick'||r.map==='grand'?2:r.map==='wild'?pk(+r.maxPlayers,[2,3,4,5,6,7,8],3):pk(+r.maxPlayers,[2,3,4,5,6,7,8],4),turnLimit:pk(+r.turnLimit,[0,20,30,40,50],0),rentMult:pk(+r.rentMult,[0.5,1,1.25,1.5,2],1),
  fullSetDouble:r.fullSetDouble!==false,casino:r.casino!==false,pokies:r.pokies!==false,auctions:r.auctions!==false,trading:r.trading!==false}}
 function newGame(list,rules){return{rules,players:list.map(p=>({name:p.name,color:p.color,bot:p.bot,cash:rules.startCash,pos:0,jail:0,out:false})),
  own:{},trades:[],th:{},tid:0,auction:null,soft:false,gamble:false,spin:false,gs:null,cur:0,dice:[0,0],phase:'roll',pending:null,log:['Roll the dice to start.'],over:false,winner:null}}
@@ -68,7 +68,7 @@ function snap(g){const st=ST(g);st.nw.push([g.tn||0,g.players.map((p,i)=>p.out?0
 function log(g,m){g.log.unshift(m);if(g.log.length>30)g.log.length=30}
 const full=(g,o,grp)=>T.every((t,i)=>t[3]!==grp||!onMap(g,i)||(g.own[i]&&g.own[i].o===o));
 const count=(g,o,ty)=>{let n=0;T.forEach((t,i)=>{if(t[1]===ty&&g.own[i]&&g.own[i].o===o)n++});return n};
-const WX={snow:{n:'Snow on the highlands',d:'Rent on teal, purple and silver sets +50%',m:t=>['tl','pu','sv'].includes(t[3])?1.5:0},flood:{n:'Floods on the coast',d:'Rent on light blue, lime and orange sets halved',m:t=>['lb','cg','or'].includes(t[3])?.5:0},heat:{n:'Heatwave',d:'Transport and utilities rent doubled',m:t=>t[1]==='t'||t[1]==='u'?2:0},clear:{n:'Clear skies',d:'Normal rent',m:()=>0}};
+const WX={snow:{n:'Snow damage on the highlands',d:'Rent on teal, purple and silver sets halved',m:t=>['tl','pu','sv'].includes(t[3])?.5:0},flood:{n:'Flood damage on the coast',d:'Rent on light blue, lime and orange sets halved',m:t=>['lb','cg','or'].includes(t[3])?.5:0},heat:{n:'Heatwave',d:'Transport and utilities rent halved',m:t=>t[1]==='t'||t[1]==='u'?.5:0},clear:{n:'Clear skies',d:'Normal rent',m:()=>0}};
 function rent(g,i,o){const t=T[i],w=g.own[i],s=o&&o.s||g.dice[0]+g.dice[1];let r;if(w.m)return 0;
  if(t[1]==='t')r=[25,50,100,200][count(g,w.o,'t')-1]*(o&&o.rx||1);
  else if(t[1]==='u')r=s*(o&&o.u10?10:count(g,w.o,'u')>1?10:4);
@@ -240,6 +240,7 @@ const NATURE=[
  ["You spot a platypus in the Mersey River and the tourists tip you. Collect $60.",(g,p)=>{p.cash+=60}],
  ["A Tasmanian devil screams outside your tent. You flee to a motel. Pay $40.",(g,p)=>pay(g,p,null,40)],
  ["You forgot to display your parks pass. Pay a $50 fine.",(g,p)=>pay(g,p,null,50)],
+ ["\"State??? This ain't no state property, this is PRIVATE property!\" The farmer fines you $150 for trespassing.",(g,p)=>pay(g,p,null,150)],
  ["You sell a wombat's perfect cube poo as art. Collect $80.",(g,p)=>{p.cash+=80}],
  ["Leeches on the Overland Track. Pay $30 for first aid.",(g,p)=>pay(g,p,null,30)],
  ["You finish the Three Capes Track without crying. Collect $120.",(g,p)=>{p.cash+=120}],

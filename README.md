@@ -78,3 +78,10 @@ The server saves every active game to disk after each move and loads them again 
 
 - Saves go to the folder in the `DATA_DIR` environment variable (default: a `data` folder next to `server.js`). Set `TR_SAVE=0` to turn saving off.
 - On Render's free plan the disk is wiped on every redeploy and when the service spins down, so saves only survive a crash or an in-place restart. To keep games across redeploys, add a Render persistent disk (a paid add-on) and set `DATA_DIR` to its mount path. A ready-made block is commented out in `render.yaml`.
+
+## Accounts, friends and records
+
+- Players can create an account (email + password) or sign in with Google. Guests can still play. Accounts add a win/loss record, a friends list with online status, and room invites.
+- Accounts are stored in `accounts.json` inside `DATA_DIR`, so they need a persistent disk to survive redeploys (see above). Without one, accounts are wiped whenever the disk is.
+- Passwords are stored as scrypt hashes. There is no email sending, so there is no password reset or email verification.
+- Google sign-in is hidden until you set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. In Google Cloud Console create an OAuth client (type Web application) and add `https://YOUR-SITE/auth/google/callback` as an authorised redirect URI. Set `PUBLIC_URL` (for example `https://your-site.onrender.com`) if the redirect address does not match.
