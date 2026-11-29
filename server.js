@@ -17,7 +17,7 @@ function addPlayer(room,name,bot){const p={pid:bot?null:newPid(),name:uniqueName
 function viewG(room){const g=room.g;if(!g)return null;
  const own={};for(const i of Object.keys(g.own))own[i]={o:g.own[i].o,l:g.own[i].l,m:!!g.own[i].m,r:G.rent(g,+i)};
  return{rules:g.rules,players:g.players.map((p,i)=>({name:p.name,color:p.color,icon:room.players[i].icon,bot:room.players[i].bot,connected:isConn(room,room.players[i]),cash:p.cash,pos:p.pos,jail:p.jail,jt:p.jt||0,jf:p.jf||0,out:p.out,debt:!!p.debt})),
-  own,cur:g.cur,dice:g.dice,phase:g.phase,pending:g.pending,log:g.log,over:g.over,winner:g.winner,st:g.over&&g.st?g.st:null,bt:(g.st&&g.st.bt)||{},gs:g.phase==='gamble'&&g.gs?{n:g.gs.n,bet:g.gs.bet}:null,
+  own,cur:g.cur,dice:g.dice,phase:g.phase,pending:g.pending,log:g.log,over:g.over,winner:g.winner,wx:g.wx&&g.wx.k&&G.WX[g.wx.k]?{k:g.wx.k,n:G.WX[g.wx.k].n,d:G.WX[g.wx.k].d}:null,st:g.over&&g.st?g.st:null,bt:(g.st&&g.st.bt)||{},gs:g.phase==='gamble'&&g.gs?{n:g.gs.n,bet:g.gs.bet}:null,
   auction:g.auction?{tile:g.auction.tile,bid:g.auction.bid,lead:g.auction.lead,left:Math.max(0,g.auction.ends-Date.now())}:null,ch:g.ch||[],tn:g.tn||0,trades:g.trades,th:Object.values(g.th||{}),dbl:g.dbl||0,
   dr:Object.entries(room.drafts||{}).filter(([k,v])=>v&&Date.now()-v.t<25000).map(([k,v])=>({from:+k,to:v.to,age:Date.now()-v.t})),
   gd:g.phase==='gamble'&&room.gd&&room.gd.p===g.cur?{bet:room.gd.bet}:null}}
@@ -72,6 +72,11 @@ async function actH(req,res){const b=await body(req),room=rooms.get(String(b.cod
   case 'start':{if(!isHost||room.started)return err('Not now.');if(room.players.length<2)return err('You need at least 2 players.');
    for(let i=room.players.length-1;i>0&&!process.env.NO_SHUFFLE;i--){const j=Math.floor(Math.random()*(i+1));[room.players[i],room.players[j]]=[room.players[j],room.players[i]]}
    room.started=true;room.g=G.newGame(room.players,room.rules);room.holdUntil=process.env.NO_SHUFFLE?0:Date.now()+8000;room.players.forEach(p=>p.afk=false);break}
+  case 'rematch':{if(!isHost||!room.started||!room.g.over)return err('Not now.');clearTimeout(room.timer);
+   room.players=room.players.filter(p=>!p.left&&(p.bot||isConn(room,p)));
+   if(room.players.length<2||room.players.length>room.rules.maxPlayers){room.started=false;room.g=null;break}
+   for(let i=room.players.length-1;i>0&&!process.env.NO_SHUFFLE;i--){const j=Math.floor(Math.random()*(i+1));[room.players[i],room.players[j]]=[room.players[j],room.players[i]]}
+   room.g=G.newGame(room.players,room.rules);room.holdUntil=process.env.NO_SHUFFLE?0:Date.now()+8000;room.players.forEach(p=>p.afk=false);break}
   case 'lobby':{if(!isHost||!room.started||!room.g.over)return err('Not now.');room.started=false;room.g=null;clearTimeout(room.timer);break}
   case 'roll':{if(!g||g.over||g.cur!==me||g.phase!=='roll'||g.auction)return err('Not now.');const ev=[],e=G.doRoll(g,ev,false);if(e)return err(e);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
   case 'buy':{if(!g||g.over||g.cur!==me||g.phase!=='buy'||g.pending==null)return err('Not now.');G.buy(g,g.players[me]);g.phase='act';break}
@@ -97,7 +102,7 @@ async function actH(req,res){const b=await body(req),room=rooms.get(String(b.cod
    if(b.op==='reset'){room.g=G.newGame(room.players,room.rules);broadcast(room);ensureTurn(room);return send(res,200,{ok:1})}
    const ev=[],e=G.dev(g,ev,b);if(e)return err(e);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
   case 'leave':{const lv=room.players[me];
-   if(!room.started)room.players.splice(me,1);else lv.bot=true;
+   if(!room.started)room.players.splice(me,1);else{lv.bot=true;lv.left=true}
    const humans=room.players.filter(p=>!p.bot);
    if(!humans.length){send(res,200,{ok:1});return removeRoom(room)}
    if(lv.pid===room.hostPid)room.hostPid=humans[0].pid;

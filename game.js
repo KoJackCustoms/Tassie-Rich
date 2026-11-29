@@ -35,11 +35,18 @@ BC.tl=50;BC.cg=150;
  const f=p=>{let lo=pts[0],hi=pts[pts.length-1];for(const q of pts)if(q[0]<=p)lo=q;for(const q of pts)if(q[0]>=p){hi=q;break}
   if(lo[0]===hi[0])return lo[1].slice();const t=(p-lo[0])/(hi[0]-lo[0]);return lo[1].map((v,k)=>{const x=v+(hi[1][k]-v)*t;return k?Math.round(x/5)*5:Math.round(x)})};
  [40,42,45,46,47,48,49,50,51,52].forEach(i=>{RT[i]=f(T[i][2])})}
+// ---- Mega map (60 tiles, 3 players): 12 colour sets, wormholes, Devil's Lane and weather
+T.push(["Centrelink","c"],["Centrelink","c"],["Centrelink","c"],["Mystery Box","m"],["Mystery Box","m"],["Wormhole","w"],["Wormhole","w"],["Devil's Lane","v"],["Parks and Wildlife","n"],["Parks and Wildlife","n"],
+ ["Cradle Mountain","p",290,"pu"],["Lake St Clair","p",290,"pu"],["Strahan","p",310,"pu"],["Rosebery","p",330,"sv"],["Tullah","p",340,"sv"],["Mount Lyell","p",360,"sv"],["Freycinet","p",270,"cg"]);
+BC.pu=150;BC.sv=200;
+[53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69].forEach(i=>{if(T[i][1]==='p'){const p=T[i][2],pts=Object.keys(RT).map(k=>[T[k][2],RT[k]]).sort((a,b)=>a[0]-b[0]);let lo=pts[0],hi=pts[pts.length-1];for(const q of pts)if(q[0]<=p)lo=q;for(const q of pts)if(q[0]>=p){hi=q;break}
+ RT[i]=lo[0]===hi[0]?lo[1].slice():lo[1].map((v,k)=>{const t=(p-lo[0])/(hi[0]-lo[0]);const x=v+(hi[1][k]-v)*t;return k?Math.round(x/5)*5:Math.round(x)})}});
 const LOOP={std:[0,1,4,3,2].concat(Array.from({length:35},(_,i)=>i+5)),big:[0,1,4,3,2,40,5,48,51,7,52,49,10, 11,13,12,42,14,15,16,17,18,43,19,20, 21,22,23,44,24,25,50,45,28,27,29,30, 31,32,33,46,34,35,37,36,47,38,39],
+ wild:[0,1,2,3,53,5,40,56,48,51,58,6,8,7,9, 10,11,12,13,14,15,17,16,18,19,61,45,69,59,54, 20,21,22,23,24,25,26,27,28,29,60,63,64,57,65, 30,31,32,33,34,35,36,66,67,68,62,37,38,39,55],
  quick:[0,1,7,3,5,6, 10,9,11,12,14,4, 20,16,17,19,15,21, 30,24,22,37,38,39],
  grand:[0,1,2,3,4,5,6,7, 10,9,11,12,14,15,16,17, 20,19,21,22,24,25,27,28, 30,29,31,33,34,37,38,39]};
 const LIDX={},NXT={};for(const m in LOOP){LIDX[m]={};NXT[m]={};LOOP[m].forEach((t,k)=>{LIDX[m][t]=k;NXT[m][t]=LOOP[m][(k+1)%LOOP[m].length]})}
-const mapOf=g=>{const m=g&&g.rules&&g.rules.map;return m==='big'||m==='quick'||m==='grand'?m:'std'};
+const mapOf=g=>{const m=g&&g.rules&&g.rules.map;return m==='big'||m==='quick'||m==='grand'||m==='wild'?m:'std'};
 const nxt=(g,p)=>NXT[mapOf(g)][p];
 const prv=(g,p,n)=>{const L=LOOP[mapOf(g)],k=LIDX[mapOf(g)][p];return L[((k-n)%L.length+L.length)%L.length]};
 const onMap=(g,i)=>LIDX[mapOf(g)][i]!==undefined;
@@ -52,7 +59,7 @@ const rnd=n=>Math.floor(Math.random()*n);
 const pk=(v,a,d)=>a.includes(v)?v:d;
 function cleanRules(r){r=r||{};return{
  startCash:pk(+r.startCash,[1000,1250,1500,2000,3000],1500),goSalary:pk(+r.goSalary,[100,150,175,200,300,500],200),
- map:pk(r.map,['std','big','quick','grand'],'std'),maxPlayers:r.map==='quick'||r.map==='grand'?2:pk(+r.maxPlayers,[2,3,4,5,6,7,8],4),turnLimit:pk(+r.turnLimit,[0,20,30,40,50],0),rentMult:pk(+r.rentMult,[0.5,1,1.25,1.5,2],1),
+ map:pk(r.map,['std','big','quick','grand','wild'],'std'),maxPlayers:r.map==='quick'||r.map==='grand'?2:r.map==='wild'?pk(+r.maxPlayers,[2,3],3):pk(+r.maxPlayers,[2,3,4,5,6,7,8],4),turnLimit:pk(+r.turnLimit,[0,20,30,40,50],0),rentMult:pk(+r.rentMult,[0.5,1,1.25,1.5,2],1),
  fullSetDouble:r.fullSetDouble!==false,casino:r.casino!==false,pokies:r.pokies!==false,auctions:r.auctions!==false,trading:r.trading!==false}}
 function newGame(list,rules){return{rules,players:list.map(p=>({name:p.name,color:p.color,bot:p.bot,cash:rules.startCash,pos:0,jail:0,out:false})),
  own:{},trades:[],th:{},tid:0,auction:null,soft:false,gamble:false,spin:false,gs:null,cur:0,dice:[0,0],phase:'roll',pending:null,log:['Roll the dice to start.'],over:false,winner:null}}
@@ -61,10 +68,12 @@ function snap(g){const st=ST(g);st.nw.push([g.tn||0,g.players.map((p,i)=>p.out?0
 function log(g,m){g.log.unshift(m);if(g.log.length>30)g.log.length=30}
 const full=(g,o,grp)=>T.every((t,i)=>t[3]!==grp||!onMap(g,i)||(g.own[i]&&g.own[i].o===o));
 const count=(g,o,ty)=>{let n=0;T.forEach((t,i)=>{if(t[1]===ty&&g.own[i]&&g.own[i].o===o)n++});return n};
+const WX={snow:{n:'Snow on the highlands',d:'Rent on teal, purple and silver sets +50%',m:t=>['tl','pu','sv'].includes(t[3])?1.5:0},flood:{n:'Floods on the coast',d:'Rent on light blue, lime and orange sets halved',m:t=>['lb','cg','or'].includes(t[3])?.5:0},heat:{n:'Heatwave',d:'Transport and utilities rent doubled',m:t=>t[1]==='t'||t[1]==='u'?2:0},clear:{n:'Clear skies',d:'Normal rent',m:()=>0}};
 function rent(g,i,o){const t=T[i],w=g.own[i],s=o&&o.s||g.dice[0]+g.dice[1];let r;if(w.m)return 0;
  if(t[1]==='t')r=[25,50,100,200][count(g,w.o,'t')-1]*(o&&o.rx||1);
  else if(t[1]==='u')r=s*(o&&o.u10?10:count(g,w.o,'u')>1?10:4);
  else{const R=RT[i];r=w.l?R[w.l]:R[0]*(g.rules.fullSetDouble&&full(g,w.o,t[3])?2:1)}
+ {const wk=g.wx&&g.wx.k;if(wk&&WX[wk]){const m=WX[wk].m(t);if(m)r*=m}}
  return Math.max(1,Math.round(r*g.rules.rentMult))}
 const bcost=i=>BC[T[i][3]];
 function bust(g,p){if(p.out)return;p.out=true;const pi=g.players.indexOf(p);
@@ -175,7 +184,7 @@ function netWorth(g,i){const p=g.players[i];let v=p.cash;for(const k of Object.k
 function limitEnd(g){const L=g.rules.turnLimit;if(!L||g.over)return;const alive=g.players.filter(p=>!p.out).length;if((g.tn||0)<L*alive)return;
  let best=-Infinity,bi=-1;g.players.forEach((p,i)=>{if(p.out)return;const v=netWorth(g,i);if(v>best){best=v;bi=i}});
  if(bi<0)return;g.over=true;g.winner=g.players[bi].name;log(g,'Turn limit reached. '+g.winner+' wins with $'+best+' in cash and property.')}
-function endTurn(g){if(g.over)return;if(g.pending!=null&&!g.own[g.pending]&&!g.auction&&g.rules.auctions!==false){const i=g.pending;g.pending=null;startAuction(g,i)}{const st=ST(g),q0=g.players[g.cur];if(q0&&inRisdon(q0))st.jl[g.cur]++;st.bt={}}g.tn=(g.tn||0)+1;snap(g);limitEnd(g);if(g.over){snap(g);return}let n=0;do{g.cur=(g.cur+1)%g.players.length;n++}while(g.players[g.cur].out&&n<20);g.dbl=0;const q=g.players[g.cur];g.phase=q&&q.jail>0&&q.pos===10?'jail':'roll';g.pending=null;g.gamble=false;g.spin=false}
+function endTurn(g){if(g.over)return;if(g.pending!=null&&!g.own[g.pending]&&!g.auction&&g.rules.auctions!==false){const i=g.pending;g.pending=null;startAuction(g,i)}{const st=ST(g),q0=g.players[g.cur];if(q0&&inRisdon(q0))st.jl[g.cur]++;st.bt={}}g.tn=(g.tn||0)+1;snap(g);if(g.rules.map==='wild'&&g.tn%6===0){const ks=Object.keys(WX).filter(k=>k!==(g.wx&&g.wx.k)),k=ks[rnd(ks.length)];g.wx={k};log(g,'Weather: '+WX[k].n+'. '+WX[k].d+'.')}limitEnd(g);if(g.over){snap(g);return}let n=0;do{g.cur=(g.cur+1)%g.players.length;n++}while(g.players[g.cur].out&&n<20);g.dbl=0;const q=g.players[g.cur];g.phase=q&&q.jail>0&&q.pos===10?'jail':'roll';g.pending=null;g.gamble=false;g.spin=false}
 function endOrAgain(g){const p=g.players[g.cur];if(g.dbl>0&&!p.jail&&!p.out&&!g.over){g.phase='roll';g.pending=null;return}endTurn(g)}
 const SLOT_PAY=[1000,50,100,200,300];
 function slotRoll(){const r=Math.random(),R=n=>1+rnd(4);let sym=-1,pay=0;
@@ -293,6 +302,8 @@ function land(g,p,ev,auto,d,o){d=d||0;if(p.out)return;const pi=g.players.indexOf
  else if(t[1]==='m')doBox(g,p,ev,auto,d);
  else if(t[1]==='c'){if(d>3)return;drawCard(g,p,ev,auto,d,-1)}
  else if(t[1]==='j')ev.push({t:'visit',p:pi,j:rnd(6)});
+ else if(t[1]==='w'){const o2=LP(g).find(x=>x!==i&&T[x][1]==='w');if(o2!=null){log(g,p.name+' falls into the wormhole and pops out at '+T[o2][0]+' (no rent, no cards)');warp(g,p,ev,o2)}}
+ else if(t[1]==='v'){if(d>3)return;const L=LP(g),a=LIDX[mapOf(g)][i];if(rnd(2)){log(g,p.name+"'s luck is in: the Devil hauls them 10 tiles ahead");advTo(g,p,ev,auto,d,L[(a+10)%L.length])}else{log(g,p.name+" is dragged 5 tiles back by the Devil");warp(g,p,ev,L[(a-5+L.length)%L.length]);land(g,p,ev,auto,d+1)}}
  else if(t[1]==='n'){if(d>3)return;drawNature(g,p,ev,auto,d,-1)}}
 
 // ---- developer tools (the server only allows these for the developer name) ----
@@ -381,4 +392,4 @@ function doBuild(g,pi,i){const p=g.players[pi];i=+i;
  {const st=ST(g);st.bt[i]=(st.bt[i]||0)+1;st.bld[pi]++}p.cash-=c;w.l++;log(g,p.name+' builds '+(w.l===5?'a hotel':'a house')+' on '+T[i][0]+' (-$'+c+')');sweep(g);return null}
 function doSpin(g,pi,ev){if(g.over||g.cur!==pi||g.phase!=='spin')return 'Not now.';g.spin=false;g.phase='act';doSlot(g,g.players[pi],ev);return null}
 function animMs(ev){let m=0;for(const e of ev){m+=e.t==='roll'?1500:e.t==='move'?e.n*120+300:e.t==='warp'?500:e.t==='jail'?900:e.t==='card'?3200:e.t==='case'?8800:e.t==='slot'?5200:e.t==='breath'?9000:e.t==='visit'?3300:e.t==='gamble'?4200:0}return m}
-module.exports={doJailFree,netWorth,autoSettle,doJailRoll,doJailPay,endOrAgain,doSpin,dev,CARDS,T,KN,COLORS,BOT_NAMES,DEFAULT_RULES,cleanRules,newGame,rent,doRoll,doBuild,buy,endTurn,animMs,log,bcost,doGamble,skipGamble,doMortgage,doUnmortgage,doSellHouse,doSettle,doBankrupt,startAuction,declineBuy,auctionBid,botAuction,auctionSettle,tradeOffer,tradeAccept,tradeDecline,botTradeReply,autoPlay,liquidate,RIDE_MAX,mval,umcost};
+module.exports={WX,LOOP,RT,BC,land,doJailFree,netWorth,autoSettle,doJailRoll,doJailPay,endOrAgain,doSpin,dev,CARDS,T,KN,COLORS,BOT_NAMES,DEFAULT_RULES,cleanRules,newGame,rent,doRoll,doBuild,buy,endTurn,animMs,log,bcost,doGamble,skipGamble,doMortgage,doUnmortgage,doSellHouse,doSettle,doBankrupt,startAuction,declineBuy,auctionBid,botAuction,auctionSettle,tradeOffer,tradeAccept,tradeDecline,botTradeReply,autoPlay,liquidate,RIDE_MAX,mval,umcost};
