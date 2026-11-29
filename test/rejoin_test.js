@@ -1,0 +1,20 @@
+process.env.TR_SAVE='0';process.env.NO_SHUFFLE='1';
+const http=require('http');const server=require('./pkg/server.js');const PORT=3117;
+const post=(p,b)=>new Promise(res=>{const d=JSON.stringify(b);const r=http.request({port:PORT,path:p,method:'POST',headers:{'Content-Type':'application/json','Content-Length':Buffer.byteLength(d)}},x=>{let s='';x.on('data',c=>s+=c);x.on('end',()=>{let j={};try{j=JSON.parse(s)}catch(e){}res({status:x.statusCode,body:j})})});r.end(d)});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
+(async()=>{await new Promise(r=>server.listen(PORT,r));
+ const h=await post('/api/create',{name:'Alice',rules:{}});const code=h.body.code;
+ const j=await post('/api/join',{code,name:'Bob'});
+ const req=http.get({port:PORT,path:`/api/events?code=${code}&pid=${h.body.pid}`},r=>r.on('data',()=>{}));
+ const bobSse=http.get({port:PORT,path:`/api/events?code=${code}&pid=${j.body.pid}`},r=>r.on('data',()=>{}));
+ await sleep(200);
+ const act=(who,type)=>post('/api/act',{code,pid:who,type});
+ ok((await act(h.body.pid,'start')).status===200,'game started');
+ let r=await post('/api/join',{code,name:'Bob'});
+ ok(r.status===400,'cannot take a seat that is still connected');
+ bobSse.destroy();await sleep(300);
+ r=await post('/api/join',{code,name:'bob'});
+ ok(r.status===200&&r.body.pid===j.body.pid&&r.body.rejoin===1,'disconnected player reclaims their seat by name');
+ r=await post('/api/join',{code,name:'Stranger'});
+ ok(r.status===400,'unknown name still rejected');
+ req.destroy();setTimeout(()=>process.exit(process.exitCode||0),200)})()

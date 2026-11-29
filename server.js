@@ -46,7 +46,9 @@ async function create(req,res){const b=await body(req),name=clean(b.name);if(!na
 async function join(req,res){const b=await body(req),name=clean(b.name),room=rooms.get(String(b.code||'').trim().toUpperCase());
  if(!name)return send(res,400,{error:'Enter a name first.'});
  if(!room)return send(res,404,{error:'No game with that code.'});
- if(room.started)return send(res,400,{error:'That game has already started.'});
+ if(room.started){const rp=room.players.find(p=>!p.bot&&p.name.toLowerCase()===name.toLowerCase()&&!isConn(room,p));
+  if(rp){room.last=Date.now();send(res,200,{code:room.code,pid:rp.pid,rejoin:1});return broadcast(room)}
+  return send(res,400,{error:'That game has already started. To rejoin it, use the same name you played with (it has to be a player who is currently disconnected).'})}
  if(room.players.length>=room.rules.maxPlayers)return send(res,400,{error:'That game is full.'});
  const p=addPlayer(room,name,false);room.last=Date.now();send(res,200,{code:room.code,pid:p.pid});broadcast(room)}
 async function actH(req,res){const b=await body(req),room=rooms.get(String(b.code||'').toUpperCase());
@@ -101,7 +103,7 @@ function events(req,res,u){const room=rooms.get((u.searchParams.get('code')||'')
  if(!pl)return send(res,404,{error:'gone'});
  res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});
  res.write('retry: 2000\n\n');const c={res,pid};room.clients.push(c);pl.afk=false;room.last=Date.now();
- req.on('close',()=>{room.clients=room.clients.filter(x=>x!==c);if(rooms.has(room.code)){broadcast(room);ensureTurn(room)}});
+ req.on('close',()=>{room.clients=room.clients.filter(x=>x!==c);room.last=Date.now();if(rooms.has(room.code)){broadcast(room);ensureTurn(room)}});
  broadcast(room);ensureTurn(room)}
 function serveStatic(p,res){let f=p==='/'?'/index.html':decodeURIComponent(p);const fp=path.join(PUB,path.normalize(f));
  if(!fp.startsWith(PUB))return send(res,403,{error:'Forbidden'});
@@ -117,7 +119,7 @@ const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'htt
  send(res,404,{error:'Not found'})}catch(e){console.error(e);try{send(res,500,{error:'Server error'})}catch(_){}}});
 setInterval(()=>{const now=Date.now();for(const room of rooms.values()){
  for(const c of room.clients){try{c.res.write(': ping\n\n')}catch(e){}}
- if(!room.clients.length&&now-room.last>3*3600*1000)removeRoom(room)}},20000);
+ if(!room.clients.length&&now-room.last>(room.g&&room.g.over?2:15)*60*1000)removeRoom(room)}},20000);
 
 /* ---------- saving: rooms survive a crash or restart ---------- */
 const DATA_DIR=process.env.DATA_DIR||path.join(__dirname,'data'),SAVE_ON=process.env.TR_SAVE!=='0'&&typeof fs.mkdirSync==='function'&&typeof fs.renameSync==='function';

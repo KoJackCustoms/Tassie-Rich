@@ -124,7 +124,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .ptj .pch{display:none}
 .lbhr{border:0;border-top:2px solid var(--line);margin:14px 24px}
 .tpr{display:flex;gap:6px;align-items:stretch;margin:5px 0}.tpr .tpi{margin:0;flex:1;min-width:0}.tpv{padding:4px 10px!important;font-size:12px;border:2px solid var(--line)!important;background:transparent!important;color:var(--ink)!important}
-#dpop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px}#dpop[hidden]{display:none}.dpb{background:var(--panel);color:var(--ink);padding:18px;border:2px solid var(--line);max-height:92vh;overflow:auto}
+#dpop{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px}#dpop[hidden]{display:none}.dpb{background:var(--panel);color:var(--ink);padding:18px;border:2px solid var(--line);max-height:92vh;overflow:auto}
 .ord{display:flex;flex-direction:column;gap:8px;margin:12px auto;width:min(80vw,300px)}.orw{display:flex;align-items:center;gap:10px;padding:6px 10px;border:2px solid var(--line);border-radius:8px;font-size:18px}.orw.lk{border-color:var(--ink);background:rgba(0,0,0,.05)}.orn{font:900 22px system-ui;width:24px;opacity:.6}
 .hero{position:relative;width:min(94vw,520px);aspect-ratio:1/1;background:#000;border:4px solid #000;box-shadow:0 0 0 2px var(--line),0 14px 34px rgba(0,0,0,.35);overflow:hidden;container-type:inline-size}
 .hero .hbg img.cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.hero .hbg svg.ttl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -238,6 +238,7 @@ button.sm{padding:4px 10px;font-size:13px}
 .off .btns{margin-top:6px}
 #ovl{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 #ovl[hidden]{display:none}
+#tov{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}#tov[hidden]{display:none}
 .ob{background:var(--panel);color:var(--ink);border:2px solid var(--line);width:min(96vw,560px);max-height:88vh;overflow:auto;padding:18px;box-sizing:border-box}
 .ob.wide{width:min(96vw,680px)}
 .bw{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}.bq{flex:1;min-width:210px}.bq h2{margin-top:0}
@@ -485,7 +486,7 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
 
 /* v5 */
 .ob0.mg{background-image:radial-gradient(circle,rgba(0,0,0,.7) 0 1.5px,transparent 1.8px)!important}
-#ovl .bd{position:static;display:inline-flex;inset:auto;font-size:11px;vertical-align:middle;margin-left:6px}
+#ovl .bd,#tov .bd{position:static;display:inline-flex;inset:auto;font-size:11px;vertical-align:middle;margin-left:6px}
 .dd-row.dd-now{background:#ffe08a;font-weight:800;margin:0 -4px;padding:0 4px}
 .pkb:disabled{opacity:.28;cursor:not-allowed}.pkb:disabled .k{filter:grayscale(1)}
 #ovl.dockd{background:transparent!important;pointer-events:none;justify-content:flex-end;align-items:flex-start;padding:12px}
@@ -552,7 +553,7 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
 <body>
 <section class="scr" id="scr-conn"><div class="card"><h2>Connecting…</h2><p class="sub">Rejoining your game.</p></div></section>
 
-<section class="scr" id="scr-menu" hidden><div class="hero"><div class="hbg" id="hero-bg"></div><div class="hui"><p class="htag">Buy up Tasmania with your mates.</p><div class="hbtn"><button class="big" id="btnHost">Host a game</button><button class="big alt" id="btnJoin">Join a game</button></div></div></div>
+<section class="scr" id="scr-menu" hidden><div class="hero"><div class="hbg" id="hero-bg"></div><div class="hui"><p class="htag">Buy up Tasmania with your mates.</p><div class="hbtn"><button class="big" id="btnHost">Host a game</button><button class="big alt" id="btnJoin">Join a game</button><button class="big" id="btnRejoin" hidden>Rejoin your game</button></div></div></div>
 </section>
 
 <section class="scr" id="scr-name" hidden><div class="card">
@@ -631,7 +632,7 @@ a.tl{text-decoration:underline;font-weight:700;cursor:pointer;color:var(--accent
  <div class="r"><b>Trigger</b><select id="dv-e"></select><button id="dv-ev">Run</button></div>
  <div class="r"><b>Other</b><button id="dv-auc">Auction tile</button><button id="dv-bust">Bankrupt player</button><button id="dv-reset">Restart game</button></div>
 </div>
-<div id="modal"></div><div id="ovl" hidden></div><div id="aov" class="aov" hidden></div><div id="toast" hidden></div>
+<div id="modal"></div><div id="ovl" hidden></div><div id="tov" hidden></div><div id="aov" class="aov" hidden></div><div id="toast" hidden></div>
 <script>
 const GC={br:'#7a4e2d',lb:'#6fc0d6',pk:'#d86fa0',or:'#e8883a',rd:'#c63d2f',yl:'#e6c032',gr:'#3d9160',bl:'#2c5cb0'};
 const T=[["START","s"],["Zeehan","p",60,"br"],["PAYG Instalment","y"],["Queenstown","p",60,"br"],["Parks and Wildlife","n"],["Spirit of Tasmania","t",200],
@@ -725,8 +726,8 @@ const TC=[
 [["Pocket money in an old Driza-Bone",{c:20}],["Pademelon returns your wallet",{c:30}],["Sold a trailer of firewood",{c:40}],["Parking fine in Salamanca",{c:-20}],["Scallop pie goes cold, you buy another",{c:-30}],["Possum chews through the ute wiring",{c:-40}],["Puggsy nicks your ute again",{c:-30}],["Puggsy returns your ute with a full tank",{c:30}],["Tax refund lands and it is actually correct",{c:20}],["Consultancy gig: you told a mate to 'just add a deck'",{c:25}],["Second prize at the Agfest best-groomed sheep (you entered the sheep)",{c:10}],["You sell your Tassie Salmon shares right before the pen collapses",{c:50}],["Bulk-billing clinic is now a $50 gap fee",{c:-50}],["School asks for a 'voluntary' contribution. Again",{c:-50}],["Your birthday: the Hadspen pub chips in $10 each",{each:10}]],
 [["Raffle win at the footy",{c:80}],["Abalone side hustle",{c:100}],["Ute needs a new tyre",{c:-80}],["Huon flood clean-up",{c:-100}],["Mates owe you a carton",{c:90}],["Speeding fine on the Midland Hwy",{c:-90}],["Holiday fund matures: you can finally afford the Bruny ferry",{c:100}],["Life insurance matures. The funeral director looks very sad",{c:100}],["Great-aunt in Evandale leaves you $100 and a cat",{c:100}],["Ambulance ride down from Cradle Mountain",{c:-100}]],
 [["Power bill refund",{c:180}],["Wine tour tips",{c:220}],["Tourist hits your ute on the Tasman Hwy",{c:-180}],["Devil gets into the shed",{c:-220}],["Leatherwood honey sells out",{c:200}],["Council rates catch up with you",{c:-200}],["Bank error in your favour. The teller just shrugs",{c:200}],["Council makes you fix the road outside every property you own: $40 per house, $115 per hotel",{rep:[40,115]}],["Puggsy's mate owes you a favour. Keep this card to get out of Risdon free",{free:1}]],
-[["Crayfish boat comes in",{c:400}],["Your birthday: every player chips in $100",{each:100}],["Bushfire season, insurance won't cover it",{c:-350}],["Caught at the border with an apple. Go to Gaol",{jail:1}],["Puggsy names you as his getaway driver. Go to Gaol",{jail:1}],["Spirit of Tasmania gets you home early. Advance to Start and have a spin",{go:1}],["Shout the whole pub: pay $100 to each player",{each:-100}]],
-[["You found a living thylacine!",{c:1000}],["The pokies eat your whole pay packet",{c:-600}],["Hobart land boom: you bought in 1998",{c:800}],["Ute swept off the Bridgewater Causeway",{c:-500}]]];
+[["Crayfish boat comes in",{c:250}],["Your birthday: every player chips in $50",{each:50}],["Bushfire season, insurance won't cover it",{c:-250}],["Caught at the border with an apple. Go to Gaol",{jail:1}],["Puggsy names you as his getaway driver. Go to Gaol",{jail:1}],["Spirit of Tasmania gets you home early. Advance to Start and have a spin",{go:1}],["Shout the whole pub: pay $50 to each player",{each:-50}]],
+[["You found a living thylacine!",{c:250}],["The pokies eat your whole pay packet",{c:-250}],["Hobart land boom: you bought in 1998",{c:250}],["Ute swept off the Bridgewater Causeway",{c:-250}]]];
 const tcEff=e=>e.free?'Get Out of Risdon Free card':e.rep?'Pay $'+e.rep[0]+' per house, $'+e.rep[1]+' per hotel':e.c>0?'Collect $'+e.c:e.c<0?'Pay $'+(-e.c):e.each>0?'Collect $'+e.each+' from each player':e.each<0?'Pay $'+(-e.each)+' to each player':e.jail?'Go to Gaol':'Advance to Start and have a spin';
 const tcGood=e=>e.c>0||e.each>0||!!e.go||!!e.free;
 function tcFill(){let r=Math.floor(Math.random()*10000),k=0;while(k<4&&r>=RAR[k][2]){r-=RAR[k][2];k++}const c=TC[k][Math.floor(Math.random()*TC[k].length)];return{n:c[0],e:c[1],k,c:RAR[k][1],rn:RAR[k][0]}}
@@ -906,6 +907,8 @@ fillOpts('rl-rent',[[0.5,'Half (×0.5)'],[1,'Normal (×1)'],[1.25,'Up (×1.25)']
 function setRules(r){RMOPEN=false;RMAP=['big','quick','grand'].includes(r.map)?r.map:'std';fillMax();$('#rl-lim').value=r.turnLimit||0;renderMapPick();$('#rl-cash').value=r.startCash;$('#rl-go').value=r.goSalary;$('#rl-max').value=r.maxPlayers;$('#rl-rent').value=r.rentMult;$('#rl-dbl').checked=r.fullSetDouble;$('#rl-cas').checked=r.casino;$('#rl-pok').checked=r.pokies;$('#rl-auc').checked=r.auctions!==false;$('#rl-trd').checked=r.trading!==false}
 const getRules=()=>({startCash:+$('#rl-cash').value,goSalary:+$('#rl-go').value,maxPlayers:+$('#rl-max').value,rentMult:+$('#rl-rent').value,fullSetDouble:$('#rl-dbl').checked,casino:$('#rl-cas').checked,pokies:$('#rl-pok').checked,auctions:$('#rl-auc').checked,trading:$('#rl-trd').checked,turnLimit:+$('#rl-lim').value,map:RMAP});
 function goName(m){mode=m;$('#nm-title').textContent=m==='host'?'Host a game':'Join a game';$('#codeRow').hidden=m==='host';$('#nm-err').textContent='';$('#name').value=ld('tr_name')||'';show('name');$('#name').focus()}
+$('#btnRejoin').onclick=()=>{let sv0=null;try{sv0=JSON.parse(ld('tr_session')||'null')}catch(e){}if(sv0&&sv0.code&&sv0.pid){SES=sv0;connect()}};
+const rejoinBtn=()=>{let x=null;try{x=JSON.parse(ld('tr_session')||'null')}catch(e){}const b=$('#btnRejoin');if(b){b.hidden=!(x&&x.code&&x.pid);if(x&&x.code)b.textContent='Rejoin your game ('+x.code+')'}};
 $('#btnHost').onclick=()=>goName('host');$('#btnJoin').onclick=()=>goName('join');
 $('#nameBack').onclick=()=>{history.replaceState(null,'','/');show('menu')};
 $('#nameGo').onclick=async()=>{const name=$('#name').value.trim(),err=$('#nm-err');err.textContent='';
@@ -924,11 +927,14 @@ $('#rulesGo').onclick=async()=>{
 /* ---------- connection ---------- */
 function begin(r){SES={code:r.code,pid:r.pid};sv('tr_session',JSON.stringify(SES));history.replaceState(null,'','/?room='+r.code);connect()}
 function closeEs(){if(es){es.close();es=null}}
-function drop(msg){closeEs();SES=null;rm('tr_session');R=null;V=null;Q=[];editing=false;history.replaceState(null,'','/');if(msg)toast(msg);show('menu')}
+function drop(msg){try{if(TOV)closeTov()}catch(e){}closeEs();SES=null;rm('tr_session');R=null;V=null;Q=[];editing=false;history.replaceState(null,'','/');if(msg)toast(msg);show('menu');rejoinBtn()}
 function connect(){closeEs();show('conn');
  es=new EventSource('/api/events?code='+encodeURIComponent(SES.code)+'&pid='+encodeURIComponent(SES.pid));
  es.onmessage=e=>{try{onMsg(JSON.parse(e.data))}catch(err){console.error(err)}};
- es.onerror=()=>{if(es&&es.readyState===2)drop('That game is no longer available.')}}
+ es.onerror=async()=>{if(!(es&&es.readyState===2))return;const my=es,u=es.url;let st=0;
+  try{const r=await fetch(u);st=r.status;try{r.body&&r.body.cancel()}catch(e){}}catch(e){st=0}
+  if(es!==my||!SES)return;
+  if(st===404)drop('That game is no longer available.');else setTimeout(()=>{if(SES&&es===my)connect()},2500)}}
 async function leave(){if(SES)await api('/api/act',{code:SES.code,pid:SES.pid,type:'leave'});drop()}
 function onMsg(m){Q.push(m);if(!running)pump()}
 async function pump(){running=true;while(Q.length){const m=Q.shift();await play(m)}running=false}
@@ -1178,9 +1184,11 @@ const gp=i=>T[i][1]==='p'?T.map((t,k)=>k).filter(k=>T[k][1]==='p'&&T[k][3]===T[i
 const mval=i=>Math.round(T[i][2]/2),umc=i=>Math.round(T[i][2]/2*1.1),href=i=>Math.floor(bcost(i)/2);
 const tcol=i=>T[i][3]?GC[T[i][3]]:'#6b7280';
 const sideTxt=s=>{const a=s.tiles.map(i=>T[i][0]);if(s.cash)a.push('$'+s.cash);return esc(a.length?a.join(', '):'nothing')};
-let OV=null,TS=null,OVI=-1,GB={bet:100},GK='',AB='';
+let OV=null,TOV=null,TS=null,OVI=-1,GB={bet:100},GK='',AB='';
 const LOCK=['buy','bspec','gamble','spin','jail','gspec','win'],AUTOOV=['buy','bspec','gamble','spin','jail','gspec'];let SLOTKEEP=false,GT=0,TDT=0,TDL=-1;
 const stopDraft=()=>{clearInterval(TDT);TDT=0;if(TDL>=0){TDL=-1;act('tradeDraft',{to:-1})}};
+const closeTov=()=>{if(TOV==='trade')stopDraft();TOV=null;TS=null;$('#tov').hidden=true;setTimeout(()=>{try{if(R&&R.g)autoTrade()}catch(e){}},350)};
+function tovShow(h){const o=$('#tov');o.innerHTML='<div class="ob">'+h+'</div>';o.hidden=false;o.onclick=e=>{if(e.target===o)closeTov()}}
 const closeOv=()=>{if(OV==='trade')stopDraft();OV=null;TS=null;$('#ovl').hidden=true;setTimeout(()=>{try{if(R&&R.g)autoTrade()}catch(e){}},350)};
 function placeDock(){const o=$('#ovl');if(!o||o.hidden||!o.classList.contains('dockd'))return;const ob=o.querySelector('.ob'),B=$('#board');if(!ob||!B)return;
  if(innerWidth<900){ob.removeAttribute('style');ob.classList.remove('cdock');return}
@@ -1260,7 +1268,7 @@ function renderExtras(g,you,mt){const me=g.players[you],a=g.auction,dbt=$('#debt
  else if(!V&&g.cur!==you&&g.phase==='buy'&&g.pending!=null&&!me.out&&!g.over){pop=true;const bk=g.pending+'|'+g.cur+'|'+g.players[g.cur].cash;if(!(OV==='bspec'&&GK===bk)){OV='bspec';GK=bk;renderBuy(1)}}
  else if(!V&&g.cur!==you&&g.phase==='gamble'&&!me.out&&!g.over){pop=true;const sk=(g.gd?g.gd.bet:100)+'|'+(g.gs?g.gs.n:0)+'|'+g.cur;if(!(OV==='gspec'&&GK===sk)){OV='gspec';GK=sk;renderGSpec()}}
  else if(AUTOOV.includes(OV)&&!SLOTKEEP)closeOv();
- if(!pop){if(g.over||me.out){if(OV!=='win')closeOv()}else if(OV==='tile')renderTile();else if(OV==='tview')renderTV()}winPop();autoTrade()}
+ if(g.over||me.out){if(TOV)closeTov()}if(!pop){if(g.over||me.out){if(OV!=='win')closeOv()}else if(OV==='tile')renderTile()}if(TOV==='tview')renderTV();winPop();autoTrade()}
 
 function deed(i){const g=R.g,t=T[i],rules=g.rules,m=rules.rentMult,isp=t[1]==='p',col=tcol(i);
  const lum=(h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*((n>>8)&255)+.114*(n&255))/255})(/^#[0-9a-f]{6}$/i.test(col)?col:'#6b7280');
@@ -1309,9 +1317,9 @@ function renderGamble(){const g=R.g,me=g.players[R.you],gs=g.gs,ride=gs&&gs.n>0;
 
 let TVI=0;
 const TST={open:['Open','#b7791f'],accepted:['Accepted','#15803d'],declined:['Declined','#b91c1c'],countered:['Countered','#6d28d9'],withdrawn:['Withdrawn','#6b7280'],expired:['No longer possible','#6b7280'],cancelled:['Cancelled','#6b7280']};
-function openTV(id){TVI=id;OV='tview';renderTV()}
+function openTV(id){TVI=id;TOV='tview';renderTV()}
 function openCounter(id){const g=R.g,t=g.trades.find(x=>x.id===id);if(!t||t.to!==R.you)return;
- TS={to:t.from,gc:t.get.cash,rc:t.give.cash,gt:new Set(t.get.tiles),rt:new Set(t.give.tiles),ctr:id};OV='trade';renderTrade()}
+ TS={to:t.from,gc:t.get.cash,rc:t.give.cash,gt:new Set(t.get.tiles),rt:new Set(t.give.tiles),ctr:id};TOV='trade';renderTrade()}
 const SETN=i=>{const t=T[i];if(t[1]==='p')return MPG[t[3]][0]+' set';return t[1]==='t'?'Transport set':'Utilities set'};
 const sameSet=(g,i)=>T.map((t,k)=>k).filter(k=>onMap(g,k)&&T[k][1]===T[i][1]&&(T[i][1]!=='p'||T[k][3]===T[i][3]));
 function tradeSets(t){const g=R.g,out=[];const chk=(tiles,rcv)=>tiles.forEach(i=>{const S=sameSet(g,i);if(S.length<2)return;const done=S.every(k=>g.own[k]&&g.own[k].o===rcv);if(done)return;
@@ -1320,9 +1328,9 @@ function tradeSets(t){const g=R.g,out=[];const chk=(tiles,rcv)=>tiles.forEach(i=
 let SEENT=new Set();
 function autoTrade(){const g=R.g,you=R.you;if(!g||g.over||V||!g.started&&false)return;if(!(g.th||[]).length)SEENT=new Set();
  const inc=g.trades.filter(t=>t.to===you&&!SEENT.has(t.id));if(!inc.length)return;
- if(g.auction||(OV&&OV!=='tile'&&OV!=='tview')||$('#modal').style.display==='flex'||LOCK.includes(OV))return;
- if(OV==='tview'&&TVI!=null&&g.trades.some(x=>x.id===TVI&&x.to===you))return;
- const t=inc[inc.length-1];SEENT.add(t.id);TVI=t.id;OV='tview';SFX.play('coin');renderTV()}
+ if(g.auction||TOV==='trade'||$('#modal').style.display==='flex')return;
+ if(TOV==='tview'&&TVI!=null&&g.trades.some(x=>x.id===TVI&&x.to===you))return;
+ const t=inc[inc.length-1];SEENT.add(t.id);TVI=t.id;TOV='tview';SFX.play('coin');renderTV()}
 let WON=false;
 const WINSVG=`<svg class="big" viewBox="-40 -14 380 334" aria-hidden="true"><g class="wb">
  <g class="wal"><path d="M62 252C22 222 14 170 34 124" stroke="#111" stroke-width="40" stroke-linecap="round" fill="none"/><path d="M62 252C22 222 14 170 34 124" stroke="#e6a77a" stroke-width="30" stroke-linecap="round" fill="none"/><circle cx="34" cy="112" r="24" fill="#e6a77a" stroke="#111" stroke-width="5"/><path d="M22 106h24M24 118h20" stroke="#111" stroke-width="3"/></g>
@@ -1348,7 +1356,7 @@ function winPop(){const g=R.g;if(!g.over||!g.winner){WON=false;return}if(WON)ret
  cf();const iv=setInterval(()=>{if(OV!=='win'){clearInterval(iv);return}cf()},2600);
  $('#wx').onclick=()=>{clearInterval(iv);closeOv()}}
 function renderTV(){const g=R.g,you=R.you,rec=(g.th||[]).find(x=>x.id===TVI);
- if(!rec){ovShow('<h2>Trade</h2><p>That trade is no longer on record.</p><div class="btns"><button id="ovx">Close</button></div>');$('#ovx').onclick=closeOv;return}
+ if(!rec){tovShow('<h2>Trade</h2><p>That trade is no longer on record.</p><div class="btns"><button id="ovx">Close</button></div>');$('#ovx').onclick=closeTov;return}
  const live=g.trades.find(x=>x.id===rec.id),st=live?'open':rec.st,S=TST[st]||[st,'#6b7280'];
  const chip=(i,n,c)=>g.players[i]?nameChip(g.players[i]):`<span class="chip" style="background:${c}">${esc(n)}</span>`;
  const FS=live?tradeSets(live):[],side=s=>(s.tiles.map(i=>`<div class="tv-i${FS.some(f=>f.i===i)?' fs':''}"><span class="dot" style="background:${tcol(i)}"></span>${esc(T[i][0])}<small>$${T[i][2]}</small></div>`).join('')+(s.cash?`<div class="tv-i"><b>$${s.cash}</b> cash</div>`:'')||'<div class="tv-i" style="color:var(--muted)">nothing</div>');
@@ -1356,11 +1364,11 @@ function renderTV(){const g=R.g,you=R.you,rec=(g.th||[]).find(x=>x.id===TVI);
 const chain=[];{let x=rec,n=0;while(x&&n++<12){chain.unshift(x);x=x.re?(g.th||[]).find(y=>y.id===x.re):null}}
  const thread=chain.length>1?`<div class="thr"><b>Negotiation</b>${chain.slice(0,-1).map((x,k)=>`<div class="thi">Round ${k+1}: ${nameChip(g.players[x.from]||{name:x.fn,color:x.fc})} offered ${sideTxt(x.give)} for ${sideTxt(x.get)}${x.note?` <i>“${esc(x.note)}”</i>`:''}</div>`).join('')}</div>`:'';
  const flag=FS.length?`<div class="tfl"><b>SET</b><span>${[...new Set(FS.map(f=>'Completes the '+f.n+' for '+(g.players[f.r]?nameChip(g.players[f.r]):'a player')))].join(' · ')}</span></div>`:'';
- ovShow(`<h2>Trade <span class="tvs" style="background:${S[1]}">${S[0]}</span></h2>${flag}${thread}${rec.note?`<p class="tnote">${chip(rec.from,rec.fn,rec.fc)}: “${esc(rec.note)}”</p>`:''}${rec.re?`<p style="margin:0 0 8px">A counter to <a class="tl" data-tr="${rec.re}">an earlier trade</a>.</p>`:''}
+ tovShow(`<h2>Trade <span class="tvs" style="background:${S[1]}">${S[0]}</span></h2>${flag}${thread}${rec.note?`<p class="tnote">${chip(rec.from,rec.fn,rec.fc)}: “${esc(rec.note)}”</p>`:''}${rec.re?`<p style="margin:0 0 8px">A counter to <a class="tl" data-tr="${rec.re}">an earlier trade</a>.</p>`:''}
  <div class="tv"><div><h3>${chip(rec.from,rec.fn,rec.fc)} gives</h3>${side(rec.give)}</div><div class="tv-x">⇄</div><div><h3>${chip(rec.to,rec.tn,rec.tc)} gives</h3>${side(rec.get)}</div></div>
  ${live&&!acts?'<p style="font-size:13px">This offer is between two other players.</p>':''}<div class="btns">${acts}<button class="alt" id="ovx">Close</button></div>`,'wide');
- $('#ovx').onclick=closeOv;const tc=$('#tvc');if(tc)tc.onclick=()=>openCounter(rec.id);
- $('#ovl').querySelectorAll('[data-ta]').forEach(b=>b.onclick=()=>{act(b.dataset.ta,{id:+b.dataset.id});closeOv()})}
+ $('#ovx').onclick=closeTov;const tc=$('#tvc');if(tc)tc.onclick=()=>openCounter(rec.id);
+ $('#tov').querySelectorAll('[data-ta]').forEach(b=>b.onclick=()=>{act(b.dataset.ta,{id:+b.dataset.id});closeTov()})}
 function openTile(i){OV='tile';OVI=i;renderTile()}
 function renderTile(){const g=R.g,i=OVI,t=T[i],w=g.own[i],isp=t[1]==='p',m=g.rules.rentMult,rules=g.rules;
  const head=`<h2>${t[3]?`<span class="dot" style="background:${tcol(i)};width:14px;height:14px"></span> `:''}${esc(t[0])}</h2>`;
@@ -1389,27 +1397,27 @@ function deedPop(i){let d=$('#dpop');if(!d){d=document.createElement('div');d.id
  const x=()=>{d.hidden=true;d.innerHTML=''};$('#dpx').onclick=x;d.onclick=e=>{if(e.target===d)x()}}
 function openTrade(){const g=R.g,you=R.you,o=g.players.map((p,i)=>i).filter(i=>i!==you&&!g.players[i].out);
  if(!o.length){toast('No one to trade with.');return}
- TS={to:o[0],gc:0,rc:0,gt:new Set(),rt:new Set()};OV='trade';renderTrade()}
+ TS={to:o[0],gc:0,rc:0,gt:new Set(),rt:new Set()};TOV='trade';renderTrade()}
 function renderTrade(){const g=R.g,you=R.you,others=g.players.map((p,i)=>i).filter(i=>i!==you&&!g.players[i].out);
  const tr=o=>T.map((t,i)=>i).filter(i=>g.own[i]&&g.own[i].o===o&&!gp(i).some(k=>g.own[k]&&g.own[k].o===o&&g.own[k].l>0));
  const list=(o,set,key)=>tr(o).map(i=>`<div class="tpr"><button type="button" class="tpi${set.has(i)?' on':''}" data-k="${key}" data-i="${i}" aria-pressed="${set.has(i)}"><span class="dot" style="background:${tcol(i)}"></span>${esc(T[i][0])}${g.own[i].m?' (mortgaged)':''}</button><button type="button" class="tpv" data-v="${i}">View</button></div>`).join('')||'<small>No tradeable properties.</small>';
  const cash=(id,v,max,lab)=>`<label style="font-size:13px">${lab}</label><div class="cs"><input type="range" id="${id}r" min="0" max="${max}" step="10" value="${Math.min(v,max)}"><button type="button" class="cv2" id="${id}v" title="Click to type an amount">$${v}</button></div>`;
- ovShow(`<h2>Trade</h2><div style="font-weight:600;font-size:14px">Trade with</div><div class="tpl">${others.map(i=>{const p=g.players[i];return`<button type="button" class="tpp${i===TS.to?' on':''}" data-to="${i}" aria-pressed="${i===TS.to}">${pk(p)}<span>${nameChip(p)}</span></button>`}).join('')}</div>
+ tovShow(`<h2>Trade</h2><div style="font-weight:600;font-size:14px">Trade with</div><div class="tpl">${others.map(i=>{const p=g.players[i];return`<button type="button" class="tpp${i===TS.to?' on':''}" data-to="${i}" aria-pressed="${i===TS.to}">${pk(p)}<span>${nameChip(p)}</span></button>`}).join('')}</div>
  <div class="tcols"><div><h2 style="margin-top:14px;font-size:16px">You give</h2>${cash('tg',TS.gc,Math.max(0,g.players[you].cash),`Cash (you have $${g.players[you].cash})`)}${list(you,TS.gt,'gt')}</div>
  <div><h2 style="margin-top:14px;font-size:16px">You get</h2>${cash('tr',TS.rc,Math.max(0,g.players[TS.to].cash),`Cash (they have $${g.players[TS.to].cash})`)}${list(TS.to,TS.rt,'rt')}</div></div>
  <label style="font-size:13px" for="tnote">Note (optional)</label><input type="text" id="tnote" maxlength="80" placeholder="Add a message, e.g. throw in $50 and it's a deal" value="${esc(TS.note||'')}" style="width:100%;box-sizing:border-box"><p style="font-size:13px">Click properties to add them to the trade. Colours with houses can't be traded. Mortgages stay with the property.</p><div class="btns"><button id="tsend">Send offer</button><button class="alt" id="ovx">Close</button></div>`);
- $('#ovx').onclick=closeOv;
+ $('#ovx').onclick=closeTov;
  $('#tnote').oninput=e=>{TS.note=e.target.value};
- if(!TDT)TDT=setInterval(()=>{if(OV==='trade'&&TS)act('tradeDraft',{to:TS.to})},8000);if(TDL!==TS.to){TDL=TS.to;act('tradeDraft',{to:TS.to})}
- $('#ovl').querySelectorAll('[data-to]').forEach(c=>c.onclick=()=>{TS.to=+c.dataset.to;TS.ctr=0;TS.rc=0;TS.rt=new Set();renderTrade()});
+ if(!TDT)TDT=setInterval(()=>{if(TOV==='trade'&&TS)act('tradeDraft',{to:TS.to})},8000);if(TDL!==TS.to){TDL=TS.to;act('tradeDraft',{to:TS.to})}
+ $('#tov').querySelectorAll('[data-to]').forEach(c=>c.onclick=()=>{TS.to=+c.dataset.to;TS.ctr=0;TS.rc=0;TS.rt=new Set();renderTrade()});
  const bind=(id,key,max)=>{const r=$('#'+id+'r'),v=$('#'+id+'v');r.oninput=()=>{TS[key]=+r.value;v.textContent='$'+TS[key]};
   v.onclick=()=>{const inp=document.createElement('input');inp.type='number';inp.min=0;inp.max=max;inp.value=TS[key];inp.className='cvi';v.replaceWith(inp);inp.focus();inp.select();
    const done=()=>{TS[key]=Math.max(0,Math.min(max,Math.trunc(+inp.value)||0));renderTrade()};inp.onblur=done;inp.onkeydown=ev=>{if(ev.key==='Enter')inp.blur()}}};
  bind('tg','gc',Math.max(0,g.players[you].cash));bind('tr','rc',Math.max(0,g.players[TS.to].cash));
- $('#ovl').querySelectorAll('[data-v]').forEach(c=>c.onclick=()=>deedPop(+c.dataset.v));
- $('#ovl').querySelectorAll('[data-k]').forEach(c=>c.onclick=()=>{const s=TS[c.dataset.k],i=+c.dataset.i;s.has(i)?s.delete(i):s.add(i);c.classList.toggle('on',s.has(i));c.setAttribute('aria-pressed',s.has(i))});
+ $('#tov').querySelectorAll('[data-v]').forEach(c=>c.onclick=()=>deedPop(+c.dataset.v));
+ $('#tov').querySelectorAll('[data-k]').forEach(c=>c.onclick=()=>{const s=TS[c.dataset.k],i=+c.dataset.i;s.has(i)?s.delete(i):s.add(i);c.classList.toggle('on',s.has(i));c.setAttribute('aria-pressed',s.has(i))});
  $('#tsend').onclick=async()=>{if(!TS.gc&&!TS.rc&&!TS.gt.size&&!TS.rt.size){toast('Add something to the offer.');return}
-  const r=await act('tradeOffer',{counter:TS.ctr||0,to:TS.to,give:{cash:TS.gc,tiles:[...TS.gt]},get:{cash:TS.rc,tiles:[...TS.rt]},note:TS.note||''});if(!r.error){closeOv();toast('Offer sent.')}}}
+  const r=await act('tradeOffer',{counter:TS.ctr||0,to:TS.to,give:{cash:TS.gc,tiles:[...TS.gt]},get:{cash:TS.rc,tiles:[...TS.rt]},note:TS.note||''});if(!r.error){closeTov();toast('Offer sent.')}}}
 
 /* ---------- developer panel (shown only when the server says so) ---------- */
 const dv=(op,x)=>act('dev',Object.assign({op},x||{}));
@@ -1448,7 +1456,7 @@ $('#dv-reset').onclick=()=>{if(confirm('Restart the game with the same players a
  let saved=null;try{saved=JSON.parse(ld('tr_session')||'null')}catch(e){}
  if(saved&&saved.code&&saved.pid&&(!qp||qp===saved.code)){SES=saved;connect()}
  else if(qp){goName('join');$('#code').value=qp}
- else show('menu')})();
+ else{show('menu');rejoinBtn()}})();
 {const hb=$('#hero-bg');if(hb)hb.innerHTML=CSVG}
 </script>
 </body>
