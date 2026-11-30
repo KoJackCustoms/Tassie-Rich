@@ -67,7 +67,11 @@ function newGame(list,rules){return{rules,nt:TEAMCFG[rules.teams]?TEAMCFG[rules.
  own:{},trades:[],th:{},tid:0,auction:null,soft:false,gamble:false,spin:false,gs:null,cur:0,dice:[0,0],phase:'roll',pending:null,log:['Roll the dice to start.'],over:false,winner:null}}
 function ST(g){if(!g.st){const n=g.players.length,z=()=>g.players.map(()=>0);g.st={nw:[],land:{},rin:z(),rout:z(),big:null,dbl:z(),jl:z(),pk:z(),gam:z(),gbw:z(),gbl:z(),box:z(),tr:0,auc:0,bld:z(),bt:{}}}return g.st}
 function snap(g){const st=ST(g);st.nw.push([g.tn||0,g.players.map((p,i)=>p.out?0:netWorth(g,i))]);if(st.nw.length>240){st.nw=st.nw.filter((_,k)=>k%2===0||k===st.nw.length-1)}}
-function log(g,m){g.log.unshift(m);if(g.log.length>30)g.log.length=30}
+function log(g,m){g.log.unshift(m);if(g.log.length>120)g.log.length=120}
+const SETNAME={br:'Brown',lb:'Light blue',pk:'Pink',or:'Orange',rd:'Red',yl:'Yellow',gr:'Green',bl:'Blue',tl:'Teal',pu:'Purple',sv:'Silver',cg:'Lime',t:'Transport',u:'Utilities'};
+function chkSets(g){if(!g||!g.own)return;const m={};T.forEach((t,i)=>{if(!onMap(g,i))return;const k=t[1]==='p'?t[3]:(t[1]==='t'||t[1]==='u')?t[1]:null;if(k)(m[k]=m[k]||[]).push(i)});
+ const fs=g.fs||(g.fs={});for(const k in m){if(m[k].length<2)continue;const f=g.own[m[k][0]],o=f?f.o:-1,done=o>=0&&m[k].every(i=>g.own[i]&&g.own[i].o===o);
+  if(done&&fs[k]!==o){fs[k]=o;if(g.players[o]&&!g.players[o].out)log(g,g.players[o].name+' completed the '+SETNAME[k]+' set ★')}else if(!done&&fs[k]!==undefined)delete fs[k]}}
 const mates=(g,a,b)=>!!g.nt&&a!==b&&g.players[a]&&g.players[b]&&g.players[a].team===g.players[b].team;
 const mine=(g,w,o)=>!!w&&(w.o===o||mates(g,w.o,o));
 const full=(g,o,grp)=>T.every((t,i)=>t[3]!==grp||!onMap(g,i)||mine(g,g.own[i],o));
@@ -403,4 +407,4 @@ function doBuild(g,pi,i){const p=g.players[pi];i=+i;
  {const st=ST(g);st.bt[i]=(st.bt[i]||0)+1;st.bld[pi]++}p.cash-=c;w.l++;log(g,p.name+' builds '+(w.l===5?'a hotel':'a house')+' on '+T[i][0]+' (-$'+c+')');sweep(g);return null}
 function doSpin(g,pi,ev){if(g.over||g.cur!==pi||g.phase!=='spin')return 'Not now.';g.spin=false;g.phase='act';doSlot(g,g.players[pi],ev);return null}
 function animMs(ev){let m=0;for(const e of ev){m+=e.t==='roll'?1500:e.t==='move'?e.n*120+300:e.t==='warp'?500:e.t==='jail'?900:e.t==='card'?3200:e.t==='case'?8800:e.t==='slot'?5200:e.t==='breath'?9000:e.t==='visit'?3300:e.t==='gamble'?4200:0}return m}
-module.exports={doBail,mates,TEAMCFG,TEAMNAMES,WX,LOOP,RT,BC,land,doJailFree,netWorth,autoSettle,doJailRoll,doJailPay,endOrAgain,doSpin,dev,CARDS,T,KN,COLORS,BOT_NAMES,DEFAULT_RULES,cleanRules,newGame,rent,doRoll,doBuild,buy,endTurn,animMs,log,bcost,doGamble,skipGamble,doMortgage,doUnmortgage,doSellHouse,doSettle,doBankrupt,startAuction,declineBuy,auctionBid,botAuction,auctionSettle,tradeOffer,tradeAccept,tradeDecline,botTradeReply,autoPlay,liquidate,RIDE_MAX,mval,umcost};
+module.exports={chkSets,doBail,mates,TEAMCFG,TEAMNAMES,WX,LOOP,RT,BC,land,doJailFree,netWorth,autoSettle,doJailRoll,doJailPay,endOrAgain,doSpin,dev,CARDS,T,KN,COLORS,BOT_NAMES,DEFAULT_RULES,cleanRules,newGame,rent,doRoll,doBuild,buy,endTurn,animMs,log,bcost,doGamble,skipGamble,doMortgage,doUnmortgage,doSellHouse,doSettle,doBankrupt,startAuction,declineBuy,auctionBid,botAuction,auctionSettle,tradeOffer,tradeAccept,tradeDecline,botTradeReply,autoPlay,liquidate,RIDE_MAX,mval,umcost};

@@ -11,10 +11,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));const ok=(c,m)=>{console.log((c
  const act=(who,type)=>post('/api/act',{code,pid:who,type});
  ok((await act(h.body.pid,'start')).status===200,'game started');
  let r=await post('/api/join',{code,name:'Bob'});
- ok(r.status===400,'cannot take a seat that is still connected');
+ ok(r.body.spec===1&&!r.body.rejoin,'cannot take a connected player seat (you watch instead)');
  bobSse.destroy();await sleep(300);
  r=await post('/api/join',{code,name:'bob'});
  ok(r.status===200&&r.body.pid===j.body.pid&&r.body.rejoin===1,'disconnected player reclaims their seat by name');
  r=await post('/api/join',{code,name:'Stranger'});
- ok(r.status===400,'unknown name still rejected');
+ ok(r.body.spec===1,'unknown name joins as a spectator');
  req.destroy();setTimeout(()=>process.exit(process.exitCode||0),200)})()

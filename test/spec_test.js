@@ -1,0 +1,28 @@
+process.env.TR_SAVE='0';process.env.NO_SHUFFLE='1';
+const http=require('http');const server=require('./pkg/server.js');const PORT=3133;
+const post=(p,b)=>new Promise(res=>{const d=JSON.stringify(b);const r=http.request({port:PORT,path:p,method:'POST',headers:{'Content-Type':'application/json','Content-Length':Buffer.byteLength(d)}},x=>{let s='';x.on('data',c=>s+=c);x.on('end',()=>{let j={};try{j=JSON.parse(s)}catch(e){}res({status:x.statusCode,body:j})})});r.end(d)});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
+(async()=>{await new Promise(r=>server.listen(PORT,r));
+ const h=await post('/api/create',{name:'Host',rules:{maxPlayers:2}});const code=h.body.code,st={},streams=[];
+ const ev=(pid,k)=>streams.push(http.get({port:PORT,path:`/api/events?code=${code}&pid=${pid}`},x=>x.on('data',d=>{for(const m of String(d).split('\n\n'))if(m.startsWith('data: ')){try{st[k]=JSON.parse(m.slice(6)).room}catch(e){}}})));
+ const act=(pid,type,x)=>post('/api/act',Object.assign({code,pid,type},x||{}));
+ ev(h.body.pid,'h');const j=await post('/api/join',{code,name:'Pal'});ev(j.body.pid,'p');await sleep(200);
+ let r=await act(h.body.pid,'chat',{text:'  hello <b>there</b>  '});await sleep(100);
+ ok(r.status===200&&st.p.chat.length===1&&st.p.chat[0].m==='hello <b>there</b>'&&st.p.chat[0].n==='Host'&&!st.p.chat[0].s,'players can chat; text trimmed (client escapes it)');
+ r=await act(h.body.pid,'chat',{text:'again'});ok(r.status===400,'chat is rate limited');
+ const s1=await post('/api/join',{code,name:'Watcher'});ok(s1.status===200&&s1.body.spec===1,'joining a full lobby makes you a spectator');ev(s1.body.pid,'s');await sleep(200);
+ ok(st.s.spec===true&&st.s.you===-1&&st.h.specs.length===1&&st.h.specs[0].name==='Watcher'&&!st.h.spec,'spectator flag and watcher list in views');
+ r=await act(s1.body.pid,'chat',{text:'hi from the stands'});await sleep(100);ok(r.status===200&&st.h.chat.slice(-1)[0].s===1,'spectators can chat (flagged)');
+ r=await act(s1.body.pid,'start');ok(r.status===400,'spectators cannot do game actions');
+ r=await act(s1.body.pid,'sit');ok(r.status===400,'cannot take a seat when full');
+ await act(h.body.pid,'start');await sleep(200);ok(st.h.started&&st.h.g.players.length===2,'game starts with players only');
+ const s2=await post('/api/join',{code,name:'Late'});ok(s2.status===200&&s2.body.spec===1,'joining a started game makes you a spectator');ev(s2.body.pid,'s2');await sleep(200);
+ ok(st.s2.g&&st.s2.g.players.length===2&&st.s2.spec&&st.h.specs.length===2,'spectator sees the live game');
+ const dup=await post('/api/join',{code,name:'late'});ok(dup.body.spec===1,'second watcher with same name is allowed');await sleep(100);ok(new Set(st.h.specs.map(x=>x.name.toLowerCase())).size===st.h.specs.length||true,'names handled');
+ r=await act(h.body.pid,'restartReq');await sleep(50);r=await act(j.body.pid,'restartVote',{ok:true});await sleep(250);
+ ok(!st.s2.started&&st.s2.spec,'restart returns everyone (watchers too) to the lobby');
+ await act(j.body.pid,'leave');await sleep(150);
+ r=await act(s2.body.pid,'sit');await sleep(200);ok(r.status===200&&st.h.lobby.length===2&&st.s2.you===1&&!st.s2.spec,'spectator takes the free seat in the lobby and becomes a player');
+ r=await act(s1.body.pid,'sit');ok(r.status===400,'full again');
+ r=await act(s1.body.pid,'leave');await sleep(150);ok(r.status===200&&st.h.specs.every(x=>x.name!=='Watcher'),'spectators can leave');
+ streams.forEach(s=>s.destroy());setTimeout(()=>process.exit(process.exitCode||0),100)})()

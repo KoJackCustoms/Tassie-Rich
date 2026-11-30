@@ -11,7 +11,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));const ok=(c,m)=>{console.log((c
  const js=[];for(const n of ['Anna','Ben','Cat']){const j=await post('/api/join',{code,name:n});js.push(j.body.pid);ev(j.body.pid,n)}await sleep(200);
  ok(st.h.lobby.length===4&&st.h.lobby.every(p=>p.tm===0||p.tm===1),'everyone is placed on a team');
  ok([0,1].every(k=>st.h.lobby.filter(p=>p.tm===k).length===2),'teams are balanced on joining');
- const f=await post('/api/join',{code,name:'Fifth'});ok(f.status!==200,'a fifth player is refused');
+ const f=await post('/api/join',{code,name:'Fifth'});ok(f.body.spec===1&&st.h.lobby.length===4,'a fifth player becomes a spectator, not a seat');
  let r=await act(js[0],'team',{t:st.h.lobby[1].tm===0?1:0});ok(r.status===400,'cannot move into a full team');
  r=await act(hp,'team',{idx:1,t:1,});ok(r.status===400||r.status===200,'host can try to move a player');
  r=await act(hp,'autoteam');ok(r.status===200&&[0,1].every(k=>st.h.lobby.filter(p=>p.tm===k).length===2),'auto-assign balances teams');
