@@ -5,7 +5,7 @@ const G=require('./game.js');
 const Accounts=require('./accounts.js');
 const DEV_NAME=process.env.DEV_NAME||'Developer_Ko',RAT_NAME='RAT_BAG';
 const PORT=process.env.PORT||3000,PUB=path.join(__dirname,'public');
-const rooms=new Map();
+const NICON=18,rooms=new Map();
 const ACC=Accounts({crypto,fs,path,env:process.env,dir:process.env.DATA_DIR||path.join(__dirname,'data'),saveOn:process.env.TR_SAVE!=='0'&&typeof fs.mkdirSync==='function'&&typeof fs.renameSync==='function',reserved:[process.env.DEV_NAME||'Developer_Ko','RAT_BAG'],
  roomOf:uid=>{for(const r of rooms.values())if(r.players.some(p=>p.uid===uid))return{code:r.code};return null},roomInfo:c=>{const r=rooms.get(c);return r?{started:r.started}:null}});
 const ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -17,25 +17,28 @@ const send=(res,code,obj)=>{res.writeHead(code,{'Content-Type':'application/json
 const isConn=(room,p)=>p.bot||room.clients.some(c=>c.pid===p.pid);
 function body(req){return new Promise(r=>{let d='';req.on('data',c=>{d+=c;if(d.length>20000){req.destroy()}});req.on('end',()=>{try{r(JSON.parse(d||'{}'))}catch(e){r({})}})})}
 function uniqueName(room,n){let b=n||'Player',x=b,k=2;while(room.players.some(p=>p.name.toLowerCase()===x.toLowerCase()))x=b.slice(0,13)+' '+k++;return x}
-function addPlayer(room,name,bot,uid){const p={uid:uid||null,pid:bot?null:newPid(),name:uniqueName(room,name),color:G.COLORS.find(c=>!room.players.some(p=>p.color===c)),icon:(()=>{const fr=[0,1,2,3,4,5,6,7].filter(i=>!room.players.some(q=>q.icon===i));const a=fr.length?fr:[0,1,2,3,4,5,6,7];return a[Math.floor(Math.random()*a.length)]})(),bot:!!bot,afk:false,dev:!bot&&name===DEV_NAME,rat:!bot&&name===RAT_NAME};room.players.push(p);return p}
+function addPlayer(room,name,bot,uid){const p={uid:uid||null,pid:bot?null:newPid(),name:uniqueName(room,name),color:G.COLORS.find(c=>!room.players.some(p=>p.color===c)),icon:(()=>{const fr=Array.from({length:NICON},(_,i)=>i).filter(i=>!room.players.some(q=>q.icon===i));const a=fr.length?fr:Array.from({length:NICON},(_,i)=>i);return a[Math.floor(Math.random()*a.length)]})(),bot:!!bot,afk:false,dev:!bot&&name===DEV_NAME,rat:!bot&&name===RAT_NAME,team:-1};room.players.push(p);placeTeam(room,p);return p}
+function teamCfg(room){return G.TEAMCFG[room.rules.teams]||null}
+function placeTeam(room,p){const c=teamCfg(room);if(!c){p.team=-1;return}const n=Array.from({length:c[0]},(_,k)=>room.players.filter(q=>q!==p&&q.team===k).length);let b=-1;n.forEach((v,k)=>{if(v<c[1]&&(b<0||v<n[b]))b=k});p.team=b}
+function assignTeams(room,force){const c=teamCfg(room);if(!c){room.players.forEach(p=>p.team=-1);return}if(force)room.players.forEach((p,i)=>p.team=i%c[0]);else{const seen={};room.players.forEach(p=>{if(p.team>=0&&p.team<c[0]&&(seen[p.team]=(seen[p.team]||0)+1)<=c[1])return;p.team=-1});room.players.forEach(p=>{if(p.team<0)placeTeam(room,p)})}}
 function viewG(room){const g=room.g;if(!g)return null;
  const own={};for(const i of Object.keys(g.own))own[i]={o:g.own[i].o,l:g.own[i].l,m:!!g.own[i].m,r:G.rent(g,+i)};
- return{rules:g.rules,players:g.players.map((p,i)=>({name:p.name,color:p.color,icon:room.players[i].icon,bot:room.players[i].bot,connected:isConn(room,room.players[i]),cash:p.cash,pos:p.pos,jail:p.jail,jt:p.jt||0,jf:p.jf||0,out:p.out,debt:!!p.debt})),
-  own,cur:g.cur,dice:g.dice,phase:g.phase,pending:g.pending,log:g.log,over:g.over,winner:g.winner,wx:g.wx&&g.wx.k&&G.WX[g.wx.k]?{k:g.wx.k,n:G.WX[g.wx.k].n,d:G.WX[g.wx.k].d}:null,st:g.over&&g.st?g.st:null,bt:(g.st&&g.st.bt)||{},gs:g.phase==='gamble'&&g.gs?{n:g.gs.n,bet:g.gs.bet}:null,
+ return{rules:g.rules,players:g.players.map((p,i)=>({tm:g.nt?p.team:undefined,name:p.name,color:p.color,icon:room.players[i].icon,bot:room.players[i].bot,connected:isConn(room,room.players[i]),cash:p.cash,pos:p.pos,jail:p.jail,jt:p.jt||0,jf:p.jf||0,out:p.out,debt:!!p.debt})),
+  own,cur:g.cur,dice:g.dice,phase:g.phase,pending:g.pending,log:g.log,over:g.over,winner:g.winner,wt:g.winTeam,wx:g.wx&&g.wx.k&&G.WX[g.wx.k]?{k:g.wx.k,n:G.WX[g.wx.k].n,d:G.WX[g.wx.k].d}:null,st:g.over&&g.st?g.st:{nw:(g.st&&g.st.nw)||[]},bt:(g.st&&g.st.bt)||{},gs:g.phase==='gamble'&&g.gs?{n:g.gs.n,bet:g.gs.bet}:null,
   auction:g.auction?{tile:g.auction.tile,bid:g.auction.bid,lead:g.auction.lead,left:Math.max(0,g.auction.ends-Date.now())}:null,ch:g.ch||[],tn:g.tn||0,trades:g.trades,th:Object.values(g.th||{}),dbl:g.dbl||0,
   dr:Object.entries(room.drafts||{}).filter(([k,v])=>v&&Date.now()-v.t<25000).map(([k,v])=>({from:+k,to:v.to,age:Date.now()-v.t})),
   gd:g.phase==='gamble'&&room.gd&&room.gd.p===g.cur?{bet:room.gd.bet}:null}}
 function view(room,me){const idx=room.players.findIndex(p=>p.pid===me),dev=idx>=0&&!!room.players[idx].dev;
  const v={code:room.code,started:room.started,host:room.players.findIndex(p=>p.pid===room.hostPid),you:idx,
- rules:room.rules,lobby:room.players.map(p=>({name:p.name,color:p.color,icon:p.icon,bot:p.bot,connected:isConn(room,p)})),g:viewG(room),dev};
+ rules:room.rules,lobby:room.players.map(p=>({tm:teamCfg(room)?p.team:undefined,name:p.name,color:p.color,icon:p.icon,bot:p.bot,connected:isConn(room,p)})),g:viewG(room),dev};
  if(idx>=0&&room.players[idx].rat){v.rat=1;const f=room.g&&room.g.force;v.rig=f?f[0]+f[1]:0}
  if(dev)v.devInfo={cards:G.CARDS.map(c=>c[0])};return v}
 function recordGame(room){const g=room.g;if(!g||!g.over||room.rec)return;room.rec=1;const n=g.players.length;if(n<2)return;
  for(let i=0;i<n;i++){const p=room.players[i];if(!p||!p.uid||p.bot)continue;
   let nw=0;try{nw=g.players[i].out?0:G.netWorth(g,i)}catch(e){}
-  ACC.record(p.uid,{won:g.winner!=null&&g.players[i].name===g.winner,nw,n,map:g.rules&&g.rules.map,who:g.winner||''})}}
+  ACC.record(p.uid,{won:g.winTeam!=null?g.players[i].team===g.winTeam:g.winner!=null&&g.players[i].name===g.winner,nw,n,map:g.rules&&g.rules.map,who:g.winner||''})}}
 function touchRoom(room){for(const p of room.players)if(p.uid)ACC.touch(p.uid)}
-function broadcast(room,events){if(room.g&&room.g.over&&!room.rec)recordGame(room);scheduleSave(room);for(const c of room.clients){try{c.res.write('data: '+JSON.stringify({room:view(room,c.pid),events:events||[]})+'\n\n')}catch(e){}}}
+function broadcast(room,events){if(room.g)G.autoSettle(room.g);if(room.g&&room.g.over&&!room.rec)recordGame(room);scheduleSave(room);for(const c of room.clients){try{c.res.write('data: '+JSON.stringify({room:view(room,c.pid),events:events||[]})+'\n\n')}catch(e){}}}
 function auctionTick(room){const g=room.g;if(!g||!g.auction)return;
  const now=Date.now();let ch=false;
  if(G.auctionSettle(g,now))ch=true;else if(G.botAuction(g,now))ch=true;
@@ -67,10 +70,13 @@ async function actH(req,res){const b=await body(req),room=rooms.get(String(b.cod
  if(!room||me<0)return send(res,404,{error:'That game is no longer available.'});
  room.last=Date.now();const g=room.g,isHost=room.players[me].pid===room.hostPid,err=m=>send(res,400,{error:m});
  switch(b.type){
-  case 'rules':{if(!isHost||room.started)return err('Only the host can change rules.');const r=G.cleanRules(b.rules);r.maxPlayers=Math.max(r.maxPlayers,room.players.length);room.rules=r;break}
+  case 'rules':{if(!isHost||room.started)return err('Only the host can change rules.');const r=G.cleanRules(b.rules);if(G.TEAMCFG[r.teams]){if(room.players.length>r.maxPlayers)return err('That team size only fits '+r.maxPlayers+' players. Remove some first.')}else r.maxPlayers=Math.max(r.maxPlayers,room.players.length);const was=room.rules.teams,wc=G.TEAMCFG[was];room.rules=r;assignTeams(room,was!==r.teams&&!!G.TEAMCFG[r.teams]);break}
+  case 'team':{if(room.started||!teamCfg(room))return err('Not now.');const c=teamCfg(room),ti=b.idx!==undefined?+b.idx:me,tp=room.players[ti];if(!tp||(ti!==me&&!isHost))return err('Only the host can move other players.');const t=Math.trunc(+b.t);if(!(t>=0&&t<c[0]))return err('Pick a team.');if(room.players.filter(q=>q!==tp&&q.team===t).length>=c[1])return err('That team is full.');tp.team=t;break}
+  case 'autoteam':{if(!isHost||room.started||!teamCfg(room))return err('Not now.');assignTeams(room,true);break}
+  case 'bail':{if(!g)return err('Not now.');const e=G.doBail(g,me,Math.trunc(+b.to));if(e)return err(e);break}
   case 'hold':{if(g&&!g.over&&g.cur===me)ensureTurn(room);return send(res,200,{ok:1})}
   case 'setLook':{if(room.started)return err('The game has already started.');const p=room.players[me];
-   if(b.icon!==undefined){const ic=Math.trunc(+b.icon);if(!(ic>=0&&ic<8))return err('Pick one of the icons.');if(room.players.some((q,i)=>i!==me&&q.icon===ic))return err('Someone already has that icon.');p.icon=ic}
+   if(b.icon!==undefined){const ic=Math.trunc(+b.icon);if(!(ic>=0&&ic<NICON))return err('Pick one of the icons.');if(room.players.some((q,i)=>i!==me&&q.icon===ic))return err('Someone already has that icon.');p.icon=ic}
    if(b.color!==undefined){if(!G.COLORS.includes(b.color))return err('Pick one of the colours.');if(room.players.some((q,i)=>i!==me&&q.color===b.color))return err('Someone already has that colour.');p.color=b.color}break}
   case 'addBot':{if(!isHost||room.started)return err('Not now.');if(room.players.length>=room.rules.maxPlayers)return err('The game is full.');
    const nm=G.BOT_NAMES.find(n=>!room.players.some(p=>p.name===n))||'Bot';addPlayer(room,nm,true);break}
@@ -80,7 +86,11 @@ async function actH(req,res){const b=await body(req),room=rooms.get(String(b.cod
    if(!n){g.force=null;return send(res,200,{ok:1})}if(!(n>=2&&n<=12))return err('2 to 12.');const lo=Math.max(1,n-6),hi=Math.min(6,n-1),a=lo+Math.floor(Math.random()*(hi-lo+1));g.force=[a,n-a];return send(res,200,{ok:1})}
   case 'removeBot':{if(!isHost||room.started)return err('Not now.');const p=room.players[+b.idx];if(!p||!p.bot)return err('Not a bot.');room.players.splice(+b.idx,1);break}
   case 'start':{if(!isHost||room.started)return err('Not now.');if(room.players.length<2)return err('You need at least 2 players.');
-   for(let i=room.players.length-1;i>0&&!process.env.NO_SHUFFLE;i--){const j=Math.floor(Math.random()*(i+1));[room.players[i],room.players[j]]=[room.players[j],room.players[i]]}
+   const tc=teamCfg(room);
+   if(tc){for(let k=0;k<tc[0];k++)if(room.players.filter(q=>q.team===k).length!==tc[1])return err('Each team needs '+tc[1]+' players. Add bots or move players between teams.');
+    const sh=a=>{for(let i=a.length-1;i>0&&!process.env.NO_SHUFFLE;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+    const ts=sh(Array.from({length:tc[0]},(_,k)=>sh(room.players.filter(q=>q.team===k))));if(!process.env.NO_SHUFFLE)sh(ts);const o=[];for(let r=0;r<tc[1];r++)for(const t of ts)o.push(t[r]);room.players.length=0;o.forEach(x=>room.players.push(x))}
+   else for(let i=room.players.length-1;i>0&&!process.env.NO_SHUFFLE;i--){const j=Math.floor(Math.random()*(i+1));[room.players[i],room.players[j]]=[room.players[j],room.players[i]]}
    room.started=true;room.g=G.newGame(room.players,room.rules);room.holdUntil=process.env.NO_SHUFFLE?0:Date.now()+8000;room.players.forEach(p=>p.afk=false);break}
   case 'rematch':{if(!isHost||!room.started||!room.g.over)return err('Not now.');clearTimeout(room.timer);
    room.players=room.players.filter(p=>!p.left&&(p.bot||isConn(room,p)));
@@ -93,6 +103,10 @@ async function actH(req,res){const b=await body(req),room=rooms.get(String(b.cod
   case 'spin':{if(!g)return err('Not now.');const ev=[],e=G.doSpin(g,me,ev);if(e)return err(e);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
   case 'gamble':{if(!g)return err('Not now.');const ev=[],e=G.doGamble(g,me,ev,b.bet,b.pick);if(e)return err(e);room.gd=null;broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
   case 'skipGamble':{if(!g)return err('Not now.');room.gd=null;const e=G.skipGamble(g,me);if(e)return err(e);break}
+  case 'nudge':{if(!g||g.over||g.cur===me||g.phase!=='act'||g.auction)return err('Not now.');const tp=room.players[g.cur];if(!tp||tp.bot||tp.afk)return err('They will move on their own.');
+   const w=Date.now();if(room.nudgeAt&&w-room.nudgeAt<15000)return err('Give them a moment before nudging again.');room.nudgeAt=w;
+   for(const c of room.clients.filter(x=>x.pid===tp.pid)){try{c.res.write('data: '+JSON.stringify({nudge:room.players[me].name})+'\n\n')}catch(e){}}
+   return send(res,200,{ok:1})}
   case 'end':{if(!g||g.over||g.cur!==me||g.phase!=='act')return err('Not now.');if(g.auction)return err('Wait for the auction to finish.');room.gd=null;G.endOrAgain(g);break}
   case 'jailRoll':case 'jailPay':case 'jailFree':{if(!g)return err('Not now.');const ev=[],e=(b.type==='jailRoll'?G.doJailRoll:b.type==='jailFree'?G.doJailFree:G.doJailPay)(g,me,ev,false);if(e)return err(e);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
   case 'tradeDraft':{if(!g||g.over)return send(res,200,{ok:1});room.drafts=room.drafts||{};const to=Math.trunc(+b.to);if(to>=0&&to<room.players.length&&to!==me)room.drafts[me]={to,t:Date.now()};else delete room.drafts[me];broadcast(room);return send(res,200,{ok:1})}
@@ -151,14 +165,14 @@ function writeRoom(room){if(!saveOk)return;try{
  if(!rooms.has(room.code)||(room.g&&room.g.over)){try{fs.unlinkSync(saveFile(room.code))}catch(e){}return}
  fs.mkdirSync(DATA_DIR,{recursive:true});
  const snap={v:1,code:room.code,hostPid:room.hostPid,rules:room.rules,started:room.started,g:room.g,gd:room.gd||null,drafts:room.drafts||{},saved:Date.now(),
-  players:room.players.map(p=>({uid:p.uid,pid:p.pid,name:p.name,color:p.color,icon:p.icon,bot:p.bot,dev:p.dev,rat:p.rat}))};
+  players:room.players.map(p=>({team:p.team,uid:p.uid,pid:p.pid,name:p.name,color:p.color,icon:p.icon,bot:p.bot,dev:p.dev,rat:p.rat}))};
  const f=saveFile(room.code),tmp=f+'.tmp';fs.writeFileSync(tmp,JSON.stringify(snap));fs.renameSync(tmp,f)}catch(e){console.error('save failed, turning saving off:',e.message);saveOk=false}}
 function scheduleSave(room){if(!saveOk||saveT.has(room.code))return;saveT.set(room.code,setTimeout(()=>{saveT.delete(room.code);writeRoom(room)},400))}
 function loadRooms(){if(!SAVE_ON)return 0;let n=0;try{fs.mkdirSync(DATA_DIR,{recursive:true});
  for(const f of fs.readdirSync(DATA_DIR)){if(!/^[A-Z0-9]{5}\.json$/.test(f))continue;try{
   const s=JSON.parse(fs.readFileSync(path.join(DATA_DIR,f),'utf8'));if(!s||s.v!==1||!Array.isArray(s.players)||!s.players.length||(s.g&&s.g.over)||rooms.has(s.code))continue;
   if(s.started&&!(s.g&&Array.isArray(s.g.players)&&s.g.players.length===s.players.length))continue;
-  const room={code:s.code,players:s.players.map(p=>({uid:p.uid||null,pid:p.pid,name:p.name,color:p.color,icon:p.icon,bot:!!p.bot,afk:false,dev:!!p.dev,rat:!!p.rat})),hostPid:s.hostPid,rules:G.cleanRules(s.rules),started:!!s.started,g:s.g||null,gd:s.gd||null,drafts:s.drafts||{},clients:[],timer:null,last:Date.now()};
+  const room={code:s.code,players:s.players.map(p=>({team:p.team!=null?p.team:-1,uid:p.uid||null,pid:p.pid,name:p.name,color:p.color,icon:p.icon,bot:!!p.bot,afk:false,dev:!!p.dev,rat:!!p.rat})),hostPid:s.hostPid,rules:G.cleanRules(s.rules),started:!!s.started,g:s.g||null,gd:s.gd||null,drafts:s.drafts||{},clients:[],timer:null,last:Date.now()};
   rooms.set(room.code,room);n++;if(room.started)ensureTurn(room)}catch(e){console.error('skipped bad save',f,e.message)}}}catch(e){console.error('could not read saves:',e.message)}
  return n}
 if(require.main===module){const n=loadRooms();if(n)console.log('Restored '+n+' saved game'+(n>1?'s':''));server.listen(PORT,()=>console.log('Tassie Rich listening on '+PORT+(SAVE_ON?' (saving games to '+DATA_DIR+')':'')))}
