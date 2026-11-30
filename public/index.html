@@ -948,7 +948,7 @@ function logChips(m,pls){const list=pls.filter(p=>p.name).slice().sort((a,b)=>b.
  while((x=re.exec(m))){out+=esc(m.slice(last,x.index))+nameChip(list.find(p=>p.name===x[0]));last=x.index+x[0].length}
  return out+esc(m.slice(last))}
 const DEF={startCash:1500,goSalary:200,maxPlayers:4,rentMult:1,fullSetDouble:true,casino:true,pokies:true,auctions:true,trading:true,map:'std'};
-let R=null,V=null,SES=null,es=null,mode='host',editing=false,Q=[],running=false;
+let R=null,V=null,SES=null,es=null,mode='host',editing=false,Q=[],running=false,LASTRX=Date.now(),PGEN=0,PAT=0,UW=0;
 /*DICE*/
 const DF={1:[0,0],6:[0,180],3:[0,-90],4:[0,90],2:[-90,0],5:[90,0]};
 const DPIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -1090,7 +1090,7 @@ const fullc=(o,grp)=>T.every((t,i)=>t[3]!==grp||!onMap(R.g,i)||(R.g.own[i]&&R.g.
 function show(n){document.querySelectorAll('.scr').forEach(e=>e.hidden=e.id!=='scr-'+n)}
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3500)}
 async function api(url,body){try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return await r.json()}catch(e){return{error:'Could not reach the server.'}}}
-async function act(type,extra){const r=await api('/api/act',Object.assign({code:SES.code,pid:SES.pid,type},extra||{}));if(r.error){toast(r.error);SFX.play('nope')}return r}
+async function act(type,extra){const r=await api('/api/act',Object.assign({code:SES.code,pid:SES.pid,type},extra||{}));if(r.error){toast(r.error);SFX.play('nope');if(r.error==='Could not reach the server.')setTimeout(()=>reviveConn(true),1500)}return r}
 function dlg(h){h=JT(h);const m=$('#modal');m.innerHTML='<div class="box">'+h+'</div>';m.style.display='flex';return m.firstChild}
 const shut=()=>{$('#modal').style.display='none'};
 
@@ -1140,9 +1140,9 @@ $('#rulesGo').onclick=async()=>{
 function begin(r){if(r.spec&&!r.rejoin)setTimeout(()=>toast('You joined as a spectator. You can chat and watch.'),600);SES={code:r.code,pid:r.pid};sv('tr_session',JSON.stringify(SES));history.replaceState(null,'','/?room='+r.code);connect()}
 function closeEs(){if(es){es.close();es=null}}
 function drop(msg){applyTheme('tassie');try{if(TOV)closeTov()}catch(e){}closeEs();SES=null;rm('tr_session');R=null;V=null;Q=[];editing=false;history.replaceState(null,'','/');try{ratPanel()}catch(e){}if(msg)toast(msg);show('menu');rejoinBtn()}
-function connect(){closeEs();show('conn');
+function connect(quiet){closeEs();LASTRX=Date.now();if(!quiet||!R)show('conn');
  es=new EventSource('/api/events?code='+encodeURIComponent(SES.code)+'&pid='+encodeURIComponent(SES.pid));
- es.onmessage=e=>{try{onMsg(JSON.parse(e.data))}catch(err){console.error(err)}};
+ es.onmessage=e=>{LASTRX=Date.now();try{onMsg(JSON.parse(e.data))}catch(err){console.error(err)}};
  es.onerror=async()=>{if(!(es&&es.readyState===2))return;const my=es,u=es.url;let st=0;
   try{const r=await fetch(u);st=r.status;try{r.body&&r.body.cancel()}catch(e){}}catch(e){st=0}
   if(es!==my||!SES)return;
@@ -1150,13 +1150,19 @@ function connect(){closeEs();show('conn');
 async function leave(){if(SES)await api('/api/act',{code:SES.code,pid:SES.pid,type:'leave'});drop()}
 let NUD=0,NUDAT=0;function flashEnd(){const e=document.getElementById('en');if(e)e.classList.toggle('nudged',Date.now()<NUD&&!e.disabled)}
 function nudged(by){NUD=Date.now()+8000;flashEnd();setTimeout(flashEnd,8100);try{SFX.play('bacPass');setTimeout(()=>{try{SFX.play('bacPass')}catch(e){}},350)}catch(e){}toast((by||'Someone')+' says: end your turn!')}
-function onMsg(m){if(m&&m.kicked){drop('The host removed you from the game.');return}if(m&&m.nudge){nudged(m.nudge);return}Q.push(m);if(!running)pump()}
-async function pump(){running=true;while(Q.length){const m=Q.shift();await play(m)}running=false}
-async function play(m){const ev=m.events||[];
+function onMsg(m){if(m&&m.hb)return;if(m&&m.kicked){drop('The host removed you from the game.');return}if(m&&m.nudge){nudged(m.nudge);return}Q.push(m);if(Q.length>6){const l=Q[Q.length-1];l.events=[];Q=[l]}if(!running)pump()}
+async function pump(){const my=++PGEN;running=true;while(Q.length&&my===PGEN){const m=Q.shift();PAT=Date.now();await play(m,my)}if(my===PGEN)running=false}
+/* connection + stuck-animation watchdog */
+function reviveConn(force){if(!SES||!es)return;if(force||Date.now()-LASTRX>20000)connect(true)}
+setInterval(()=>{if(!SES)return;if(Date.now()-LASTRX>35000)connect(true);
+ if(running&&Q.length&&!UW&&Date.now()-PAT>25000){const l=Q[Q.length-1];l.events=[];Q=[l];PGEN++;running=false;V=null;try{closeOv()}catch(e){}try{shut()}catch(e){}pump()}},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)reviveConn(false)});window.addEventListener('online',()=>reviveConn(true));window.addEventListener('focus',()=>reviveConn(false));
+async function play(m,myg){const ev=m.events||[];
  if(ev.length&&AUTOOV.includes(OV)&&!SLOTKEEP)closeOv();
  if(ev.length&&R&&R.g&&R.started){V={pos:R.g.players.map(p=>p.pos),hop:-1,rolling:false,msg:null,dice:null};
   try{for(const e of ev)await anim(e,m.room)}catch(err){console.error(err)}
   V=null;shut()}
+ if(myg!==undefined&&myg!==PGEN)return;
  const PR=R;R=m.room;R.at=Date.now();applyTheme(R.rules&&R.rules.theme);try{sfxDiff(PR,R)}catch(err){}SKIP=0;if(R.you<0&&!R.spec){drop('You are no longer in that game.');return}
  if(PR&&PR.g&&PR.g.over&&R.g&&!R.g.over&&R.started){try{closeTov();closeOv()}catch(err){}}
  {const fresh=PR&&R.started&&R.g&&((!PR.started)||(PR.g&&PR.g.over&&!R.g.over));
@@ -1298,7 +1304,7 @@ async function anim(e,room){const nm=i=>room.lobby[i]?room.lobby[i].name:'Player
    <p class="mt"><b>After you close this message your balance will be updated immediately.</b></p><p class="mt">Sincerely,</p><p class="mt"><b>myTassie Team</b></p>
    <div class="btns"><button id="cok">Close message</button></div></div>`:
    natHTML(pc(e.p),e.text));
-  {let hold=0;if(mine)hold=setInterval(()=>act('hold'),5000);await closeOrTurnMoves($('#cok'),e.p);clearInterval(hold)}shut()}
+  {let hold=0;if(mine){hold=setInterval(()=>act('hold'),5000);UW++}await closeOrTurnMoves($('#cok'),e.p);{clearInterval(hold);if(hold)UW--}}shut()}
  else if(e.t==='case')await caseAnim(e,pc(e.p),e.p===room.you);
  else if(e.t==='gamble')await gambleAnim(e,pc(e.p));
  else if(e.t==='slot')await slotAnim(e,pc(e.p),e.p===room.you);
@@ -1392,7 +1398,7 @@ async function slotAnim(e,who,mine){
   const lw=b.querySelector('#lw'),t0=Date.now();const iv=setInterval(()=>{const f=Math.min(1,(Date.now()-t0)/900);lw.textContent='$'+Math.round(e.pay*f);if(f>=1)clearInterval(iv)},40)}
  else b.querySelector('#cr').textContent='No win this time. $0.';
  await sleep(700);{const sb=keep?b.querySelector('#spinb'):null;if(sb){sb.textContent='Close';sb.disabled=false;sb.classList.remove('bigspin');sb.id='cok'}else{const bb=document.createElement('div');bb.className='btns';bb.style.justifyContent='center';bb.innerHTML='<button id="cok">Close</button>';b.appendChild(bb)}
-  if(mine){const hold=setInterval(()=>act('hold'),5000);await new Promise(r=>{b.querySelector('#cok').onclick=r});clearInterval(hold)}else{const tn0=room.g&&room.g.tn;await new Promise(r=>{b.querySelector('#cok').onclick=r;const iv=setInterval(()=>{if(!b.isConnected){clearInterval(iv);r();return}if(R&&R.g&&tn0!=null&&(R.g.tn||0)>tn0){clearInterval(iv);r()}},400)})}}
+  if(mine){const hold=setInterval(()=>act('hold'),5000);UW++;await new Promise(r=>{b.querySelector('#cok').onclick=r});{clearInterval(hold);if(hold)UW--}}else{const tn0=room.g&&room.g.tn;await new Promise(r=>{b.querySelector('#cok').onclick=r;const iv=setInterval(()=>{if(!b.isConnected){clearInterval(iv);r();return}if(R&&R.g&&tn0!=null&&(R.g.tn||0)>tn0){clearInterval(iv);r()}},400)})}}
  if(keep){SLOTKEEP=false;PRESP=null;closeOv()}else shut()}
 
 

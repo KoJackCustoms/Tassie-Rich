@@ -57,7 +57,8 @@ function recordGame(room){const g=room.g;if(!g||!g.over||room.rec)return;room.re
   let nw=0;try{nw=g.players[i].out?0:G.netWorth(g,i)}catch(e){}
   ACC.record(p.uid,{won:g.winTeam!=null?g.players[i].team===g.winTeam:g.winner!=null&&g.players[i].name===g.winner,nw,n,map:g.rules&&g.rules.map,who:g.winner||''})}}
 function touchRoom(room){for(const p of room.players)if(p.uid)ACC.touch(p.uid)}
-function broadcast(room,events){if(!room.started)syncTeamCols(room);if(room.g){G.useTheme(room.g);G.autoSettle(room.g);G.chkSets(room.g)}if(room.g&&room.g.over&&!room.rec)recordGame(room);scheduleSave(room);for(const c of room.clients){try{c.res.write('data: '+JSON.stringify({room:view(room,c.pid),events:events||[]})+'\n\n')}catch(e){}}}
+function broadcast(room,events){if(!room.started)syncTeamCols(room);if(room.g){G.useTheme(room.g);G.autoSettle(room.g);G.chkSets(room.g)}if(room.g&&room.g.over&&!room.rec)recordGame(room);scheduleSave(room);for(const c of room.clients.slice()){try{if(c.res.destroyed||c.res.writableEnded)throw 0;c.res.write('data: '+JSON.stringify({room:view(room,c.pid),events:events||[]})+'\n\n')}catch(e){dropClient(room,c)}}}
+function dropClient(room,c){room.clients=room.clients.filter(x=>x!==c);try{c.res.destroy()}catch(e){}}
 function auctionTick(room){const g=room.g;if(!g||!g.auction)return;G.useTheme(g);
  const now=Date.now();let ch=false;
  if(G.auctionSettle(g,now))ch=true;else if(G.botAuction(g,now))ch=true;
@@ -200,9 +201,9 @@ const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'htt
  if(req.method==='GET')return serveStatic(u.pathname,res);
  send(res,404,{error:'Not found'})}catch(e){console.error(e);try{send(res,500,{error:'Server error'})}catch(_){}}});
 setInterval(()=>{const now=Date.now();for(const room of rooms.values()){
- for(const c of room.clients){try{c.res.write(': ping\n\n')}catch(e){}}
+ for(const c of room.clients.slice()){try{if(c.res.destroyed||c.res.writableEnded)throw 0;c.res.write('data: {"hb":1}\n\n')}catch(e){dropClient(room,c)}}
  if(room.specs&&room.specs.length){const n0=room.specs.length;room.specs=room.specs.filter(x=>specConn(room,x)||now-(x.seen||0)<120000);if(room.specs.length!==n0)broadcast(room)}
- if(!room.clients.length&&now-room.last>(room.g&&room.g.over?2:15)*60*1000)removeRoom(room)}},20000);
+ if(!room.clients.length&&now-room.last>(room.g&&room.g.over?2:15)*60*1000)removeRoom(room)}},15000);
 
 /* ---------- saving: rooms survive a crash or restart ---------- */
 const DATA_DIR=process.env.DATA_DIR||path.join(__dirname,'data'),SAVE_ON=process.env.TR_SAVE!=='0'&&typeof fs.mkdirSync==='function'&&typeof fs.renameSync==='function';
