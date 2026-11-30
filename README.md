@@ -1,4 +1,4 @@
-# Tassie Rich (online)
+# PropertyLord (online)
 
 A Tasmania-themed, Monopoly-style board game you can play with friends in the browser.
 There are no dependencies to install. It is plain Node.js (version 18 or newer).

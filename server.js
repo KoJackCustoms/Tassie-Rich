@@ -1,5 +1,5 @@
 'use strict';
-// Tassie Rich online server. No dependencies: plain HTTP + Server-Sent Events.
+// PropertyLord online server. No dependencies: plain HTTP + Server-Sent Events.
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const G=require('./game.js');
 const Accounts=require('./accounts.js');
@@ -44,18 +44,18 @@ function recordGame(room){const g=room.g;if(!g||!g.over||room.rec)return;room.re
   let nw=0;try{nw=g.players[i].out?0:G.netWorth(g,i)}catch(e){}
   ACC.record(p.uid,{won:g.winTeam!=null?g.players[i].team===g.winTeam:g.winner!=null&&g.players[i].name===g.winner,nw,n,map:g.rules&&g.rules.map,who:g.winner||''})}}
 function touchRoom(room){for(const p of room.players)if(p.uid)ACC.touch(p.uid)}
-function broadcast(room,events){if(room.g){G.autoSettle(room.g);G.chkSets(room.g)}if(room.g&&room.g.over&&!room.rec)recordGame(room);scheduleSave(room);for(const c of room.clients){try{c.res.write('data: '+JSON.stringify({room:view(room,c.pid),events:events||[]})+'\n\n')}catch(e){}}}
-function auctionTick(room){const g=room.g;if(!g||!g.auction)return;
+function broadcast(room,events){if(room.g){G.useTheme(room.g);G.autoSettle(room.g);G.chkSets(room.g)}if(room.g&&room.g.over&&!room.rec)recordGame(room);scheduleSave(room);for(const c of room.clients){try{c.res.write('data: '+JSON.stringify({room:view(room,c.pid),events:events||[]})+'\n\n')}catch(e){}}}
+function auctionTick(room){const g=room.g;if(!g||!g.auction)return;G.useTheme(g);
  const now=Date.now();let ch=false;
  if(G.auctionSettle(g,now))ch=true;else if(G.botAuction(g,now))ch=true;
  if(ch)broadcast(room);ensureTurn(room)}
-function botTrade(room,id){setTimeout(()=>{const g=room.g;if(!g||g.over||!rooms.has(room.code))return;const t=g.trades.find(x=>x.id===id);if(!t)return;
+function botTrade(room,id){setTimeout(()=>{const g=room.g;if(!g||g.over||!rooms.has(room.code))return;G.useTheme(g);const t=g.trades.find(x=>x.id===id);if(!t)return;
  const r=G.botTradeReply(g,t);if(!r)return;if(r==='accept'){if(G.tradeAccept(g,t.to,id))G.tradeDecline(g,t.to,id)}else G.tradeDecline(g,t.to,id);broadcast(room);ensureTurn(room)},2500)}
 function ensureTurn(room,extra){clearTimeout(room.timer);const g=room.g;if(!room.started||!g||g.over)return;
  if(g.auction){room.timer=setTimeout(()=>auctionTick(room),600+(extra||0));return}
  const idx=g.cur,pl=room.players[idx];if(!(pl.bot||!isConn(room,pl)))return;
  room.timer=setTimeout(()=>autoTurn(room,idx),((pl.bot||pl.afk)?1100:15000)+(extra||0)+Math.max(0,(room.holdUntil||0)-Date.now()))}
-function autoTurn(room,idx){const g=room.g;if(!g||g.over||g.cur!==idx)return;const pl=room.players[idx];if(!(pl.bot||!isConn(room,pl)))return;
+function autoTurn(room,idx){const g=room.g;if(!g||g.over||g.cur!==idx)return;G.useTheme(g);const pl=room.players[idx];if(!(pl.bot||!isConn(room,pl)))return;
  if(!pl.bot)pl.afk=true;const ev=[];G.autoPlay(g,ev);room.last=Date.now();broadcast(room,ev);ensureTurn(room,G.animMs(ev))}
 function removeRoom(room){clearTimeout(room.timer);const us=room.players.map(p=>p.uid).filter(Boolean);setTimeout(()=>us.forEach(u=>ACC.touch(u)),0);for(const c of room.clients){try{c.res.end()}catch(e){}}rooms.delete(room.code);try{clearTimeout(saveT.get(room.code));saveT.delete(room.code)}catch(e){}if(saveOk)try{fs.unlinkSync(saveFile(room.code))}catch(e){}}
 async function create(req,res){const b=await body(req);let ac=null;if(b.tok){ac=ACC.byTok(b.tok);if(!ac)return send(res,401,{error:'Please sign in again.',auth:1})}const name=ac?ac.name:clean(b.name);if(!name)return send(res,400,{error:'Enter a name first.'});
@@ -85,7 +85,7 @@ async function actH(req,res){const b=await body(req),room=rooms.get(String(b.cod
  const me=room?room.players.findIndex(p=>p.pid&&p.pid===b.pid):-1;
  if(room&&me<0&&b.pid){const sp=specsOf(room).find(x=>x.pid===b.pid);if(sp)return specAct(room,sp,b,res)}
  if(!room||me<0)return send(res,404,{error:'That game is no longer available.'});
- room.last=Date.now();const g=room.g,isHost=room.players[me].pid===room.hostPid,err=m=>send(res,400,{error:m});
+ room.last=Date.now();const g=room.g;G.useTheme(g||{rules:room.rules});const isHost=room.players[me].pid===room.hostPid,err=m=>send(res,400,{error:m});
  switch(b.type){
   case 'rules':{if(!isHost||room.started)return err('Only the host can change rules.');const r=G.cleanRules(b.rules);if(G.TEAMCFG[r.teams]){if(room.players.length>r.maxPlayers)return err('That team size only fits '+r.maxPlayers+' players. Remove some first.')}else r.maxPlayers=Math.max(r.maxPlayers,room.players.length);const was=room.rules.teams,wc=G.TEAMCFG[was];room.rules=r;assignTeams(room,was!==r.teams&&!!G.TEAMCFG[r.teams]);break}
   case 'team':{if(room.started||!teamCfg(room))return err('Not now.');const c=teamCfg(room),ti=b.idx!==undefined?+b.idx:me,tp=room.players[ti];if(!tp||(ti!==me&&!isHost))return err('Only the host can move other players.');const t=Math.trunc(+b.t);if(!(t>=0&&t<c[0]))return err('Pick a team.');if(room.players.filter(q=>q!==tp&&q.team===t).length>=c[1])return err('That team is full.');tp.team=t;break}
@@ -121,7 +121,7 @@ async function actH(req,res){const b=await body(req),room=rooms.get(String(b.cod
    if(b.ok){rs.yes.push(me);if(rs.need.every(i=>rs.yes.includes(i))){doRestart(room);break}}else{rs.no.push(me);rsClear(room);if(g)G.log(g,room.players[me].name+' declined the restart.')}break}
   case 'restartCancel':{if(!isHost||!room.rs)return err('Not now.');rsClear(room);if(g)G.log(g,'The restart request was cancelled.');break}
   case 'lobby':{if(!isHost||!room.started||!room.g.over)return err('Not now.');room.started=false;room.g=null;clearTimeout(room.timer);break}
-  case 'roll':{if(!g||g.over||g.cur!==me||g.phase!=='roll'||g.auction)return err('Not now.');const ev=[],e=G.doRoll(g,ev,false);if(e)return err(e);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
+  case 'roll':{if(g&&!g.over&&g.cur===me&&g.phase==='act'&&g.dbl>0&&!g.auction&&!(g.players[me]&&(g.players[me].jail||g.players[me].out)))G.endOrAgain(g);if(!g||g.over||g.cur!==me||g.phase!=='roll'||g.auction)return err('Not now.');const ev=[],e=G.doRoll(g,ev,false);if(e)return err(e);broadcast(room,ev);ensureTurn(room,G.animMs(ev));return send(res,200,{ok:1})}
   case 'buy':{if(!g||g.over||g.cur!==me||g.phase!=='buy'||g.pending==null)return err('Not now.');G.buy(g,g.players[me]);g.phase='act';break}
   case 'pass':{if(!g||g.over||g.cur!==me||g.phase!=='buy')return err('Not now.');G.declineBuy(g,me);break}
   case 'build':{if(!g)return err('Not now.');const e=G.doBuild(g,me,b.i);if(e)return err(e);break}
@@ -201,7 +201,7 @@ function loadRooms(){if(!SAVE_ON)return 0;let n=0;try{fs.mkdirSync(DATA_DIR,{rec
   const room={code:s.code,players:s.players.map(p=>({team:p.team!=null?p.team:-1,uid:p.uid||null,pid:p.pid,name:p.name,color:p.color,icon:p.icon,bot:!!p.bot,afk:false,dev:!!p.dev,rat:!!p.rat})),hostPid:s.hostPid,rules:G.cleanRules(s.rules),started:!!s.started,g:s.g||null,gd:s.gd||null,drafts:s.drafts||{},clients:[],timer:null,last:Date.now()};
   rooms.set(room.code,room);n++;if(room.started)ensureTurn(room)}catch(e){console.error('skipped bad save',f,e.message)}}}catch(e){console.error('could not read saves:',e.message)}
  return n}
-if(require.main===module){const n=loadRooms();if(n)console.log('Restored '+n+' saved game'+(n>1?'s':''));server.listen(PORT,()=>console.log('Tassie Rich listening on '+PORT+(SAVE_ON?' (saving games to '+DATA_DIR+')':'')))}
+if(require.main===module){const n=loadRooms();if(n)console.log('Restored '+n+' saved game'+(n>1?'s':''));server.listen(PORT,()=>console.log('PropertyLord listening on '+PORT+(SAVE_ON?' (saving games to '+DATA_DIR+')':'')))}
 function flushSaves(){for(const room of rooms.values())writeRoom(room);ACC.flush()}
 if(require.main===module)for(const sg of ['SIGTERM','SIGINT'])process.on(sg,()=>{try{flushSaves()}catch(e){}process.exit(0)});
 module.exports=server;
