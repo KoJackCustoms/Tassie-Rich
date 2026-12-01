@@ -115,7 +115,10 @@ function bust(g,p){if(p.out)return;p.out=true;const pi=g.players.indexOf(p);
  if(g.nt){const live=[...new Set(al.map(x=>x.team))];if(live.length<=1){g.over=true;if(live.length){g.winTeam=live[0];g.winner=tname(g,live[0]);log(g,g.winner+' wins Tasmania!')}else{g.winner=null;log(g,'Game over.')}snap(g)}return}
  if(al.length<=1){g.over=true;g.winner=al[0]?al[0].name:null;log(g,al[0]?al[0].name+' wins Tasmania!':'Game over.');snap(g)}}
 function pay(g,p,to,a){if(p.out)return;p.cash-=a;if(to)to.cash+=a;if(p.cash>=0)return;
- if(g.soft&&g.players[g.cur]===p&&hasAssets(g,p)){p.debt=true;log(g,p.name+' is $'+(-p.cash)+' short and must raise cash.');return}
+ if(g.players[g.cur]===p&&!g.over){
+  const aid=g.nt&&!p.bot&&!g.auto&&!(g.rules&&g.rules.teamPool)&&g.players.some((x,k)=>x!==p&&!x.out&&x.team===p.team&&(x.cash>0||hasAssets(g,x)));
+  if((g.soft&&hasAssets(g,p))||aid){p.debt=true;if(!g.soft){g.phase='debt';g.gamble=false;g.spin=false}
+   log(g,p.name+' is $'+(-p.cash)+' short and must raise cash'+(aid?' (a teammate can bail them out)':'')+'.');return}}
  liquidate(g,p)}
 const hasAssets=(g,p)=>{const pi=g.players.indexOf(p),pl=g.nt&&g.rules.teamPool,ow=o=>o===pi||(pl&&g.players[o]&&!g.players[o].out&&g.players[o].team===p.team);return Object.keys(g.own).some(i=>ow(g.own[i].o)&&(g.own[i].l>0||!g.own[i].m))};
 const mval=i=>Math.round(T[i][2]/2),umcost=i=>Math.round(T[i][2]/2*1.1),hrefund=i=>Math.floor(bcost(i)/2);
@@ -410,7 +413,8 @@ function doJailFree(g,pi,ev){const p=g.players[pi];if(g.over||g.cur!==pi||g.phas
  if(!(p.jf>0))return "You don't have a Get Out of Risdon Free card.";
  p.jf--;p.jail=0;p.jt=0;g.phase='roll';log(g,p.name+' plays a Get Out of Risdon Free card');ev.push({t:'jail',p:pi,m:'plays a Get Out of Risdon Free card and walks out. Roll the dice!',ok:1});return null}
 function doJailAuto(g,ev){const pi=g.cur,p=g.players[pi];if(p.jf>0){doJailFree(g,pi,ev);if(g.phase==='roll'){doRoll(g,ev,true);return}}if(p.cash>=300)doJailPay(g,pi,ev);else{g.phase='jail';doJailRoll(g,pi,ev,true)}}
-function autoPlay(g,ev){if(g.over)return;const pi=g.cur,p=g.players[pi];
+function autoPlay(g,ev){g.auto=true;try{autoPlay0(g,ev)}finally{g.auto=false}}
+function autoPlay0(g,ev){if(g.over)return;const pi=g.cur,p=g.players[pi];
  if(g.phase==='jail'){doJailAuto(g,ev);return}
  if(g.phase==='gamble'){g.gamble=false;g.phase='act'}
  if(g.phase==='spin'){g.spin=false;g.phase='act';doSlot(g,p,ev)}
@@ -429,4 +433,4 @@ function doBuild(g,pi,i){const p=g.players[pi];i=+i;
  {const st=ST(g);st.bt[i]=(st.bt[i]||0)+1;st.bld[pi]++}p.cash-=c;w.l++;log(g,p.name+' builds '+(w.l===5?'a hotel':'a house')+' on '+T[i][0]+' (-$'+c+')');sweep(g);return null}
 function doSpin(g,pi,ev){if(g.over||g.cur!==pi||g.phase!=='spin')return 'Not now.';g.spin=false;g.phase='act';doSlot(g,g.players[pi],ev);return null}
 function animMs(ev){let m=0;for(const e of ev){m+=e.t==='roll'?1500:e.t==='move'?e.n*120+300:e.t==='warp'?500:e.t==='jail'?900:e.t==='card'?3200:e.t==='case'?8800:e.t==='slot'?5200:e.t==='breath'?9000:e.t==='visit'?3300:e.t==='gamble'?4200:0}return m}
-module.exports={fixPool,tname,useTheme,chkSets,doBail,mates,TEAMCFG,TEAMNAMES,WX,LOOP,RT,BC,land,doJailFree,netWorth,autoSettle,doJailRoll,doJailPay,endOrAgain,doSpin,dev,CARDS,T,KN,COLORS,BOT_NAMES,DEFAULT_RULES,cleanRules,newGame,rent,doRoll,doBuild,buy,endTurn,animMs,log,bcost,doGamble,skipGamble,doMortgage,doUnmortgage,doSellHouse,doSettle,doBankrupt,startAuction,declineBuy,auctionBid,botAuction,auctionSettle,tradeOffer,tradeAccept,tradeDecline,botTradeReply,autoPlay,liquidate,RIDE_MAX,mval,umcost};
+module.exports={pay,fixPool,tname,useTheme,chkSets,doBail,mates,TEAMCFG,TEAMNAMES,WX,LOOP,RT,BC,land,doJailFree,netWorth,autoSettle,doJailRoll,doJailPay,endOrAgain,doSpin,dev,CARDS,T,KN,COLORS,BOT_NAMES,DEFAULT_RULES,cleanRules,newGame,rent,doRoll,doBuild,buy,endTurn,animMs,log,bcost,doGamble,skipGamble,doMortgage,doUnmortgage,doSellHouse,doSettle,doBankrupt,startAuction,declineBuy,auctionBid,botAuction,auctionSettle,tradeOffer,tradeAccept,tradeDecline,botTradeReply,autoPlay,liquidate,RIDE_MAX,mval,umcost};
