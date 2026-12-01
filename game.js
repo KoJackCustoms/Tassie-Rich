@@ -62,9 +62,13 @@ const prv=(g,p,n)=>{const L=LOOP[mapOf(g)],k=LIDX[mapOf(g)][p];return L[((k-n)%L
 const onMap=(g,i)=>LIDX[mapOf(g)][i]!==undefined;
 const setTiles=(g,grp)=>T.map((t,i)=>i).filter(i=>T[i][3]===grp&&onMap(g,i));
 
+/* Player Order Cash Balancing: per-seat step as a fraction of start cash, calibrated by bot simulation (see BALTAB_NOTE) */
+const BALTAB={"std":{"2":0.03,"3":0.035,"4":0.04,"5":0.045,"6":0.05,"7":0.055,"8":0.06},"big":{"2":0.014,"3":0.022,"4":0.029,"5":0.037,"6":0.044,"7":0.052,"8":0.06},"quick":{"2":0.063,"3":0.077,"4":0.091,"5":0.091,"6":0.091,"7":0.091,"8":0.091},"grand":{"2":0.047,"3":0.052,"4":0.057,"5":0.057,"6":0.057,"7":0.057,"8":0.057},"wild":{"2":0.019,"3":0.022,"4":0.022,"5":0.023,"6":0.025,"7":0.026,"8":0.028}};
+function balBonus(r,n){n=Math.max(2,Math.min(8,n|0));const z=Array(n).fill(0);if(!r||!r.orderCash||(r.teams&&r.teams!=='off'))return z;const tab=BALTAB[r.map]||BALTAB.std;let f=tab[n];if(f==null){const ks=Object.keys(tab).map(Number).sort((a,b)=>a-b);if(!ks.length)return z;f=tab[ks[ks.length-1]]}return z.map((_,k)=>Math.round(k*f*r.startCash/5)*5)}
+
 const COLORS=['#7c3aed','#e11d48','#0ea5e9','#65a30d','#f59e0b','#db2777','#14b8a6','#ea580c','#475569','#92400e'];
 const BOT_NAMES=['Thylacine','Wombat','Quoll','Pademelon','Echidna','Bettong'];
-const DEFAULT_RULES={startCash:1500,goSalary:200,maxPlayers:4,rentMult:1,fullSetDouble:true,casino:true,pokies:true,auctions:true,trading:true,jailDouble:false,teams:'off',teamPool:false,teamPick:'choose',map:'std',theme:'tassie',turnLimit:0};
+const DEFAULT_RULES={startCash:1500,goSalary:200,maxPlayers:4,rentMult:1,fullSetDouble:true,casino:true,pokies:true,auctions:true,trading:true,jailDouble:false,teams:'off',teamPool:false,teamPick:'choose',orderCash:false,map:'std',theme:'tassie',turnLimit:0};
 const TEAMCFG={'2v2':[2,2],'2v2v2':[3,2],'2v2v2v2':[4,2],'3v3':[2,3],'4v4':[2,4]},TEAMNAMES=['Team Devils','Team Wallabies','Team Wombats','Team Platypus'];
 const rnd=n=>Math.floor(Math.random()*n);
 const pk=(v,a,d)=>a.includes(v)?v:d;
@@ -72,8 +76,8 @@ function cleanRules(r){r=r||{};const q=cleanRules0(r);if(TEAMCFG[q.teams]){q.max
 function cleanRules0(r){return{
  startCash:pk(+r.startCash,[1000,1250,1500,2000,3000],1500),goSalary:pk(+r.goSalary,[100,150,175,200,300,500],200),
  map:pk(r.map,['std','big','quick','grand','wild'],'std'),maxPlayers:pk(+r.maxPlayers,[2,3,4,5,6,7,8],r.map==='quick'||r.map==='grand'?2:r.map==='wild'?3:4),turnLimit:pk(+r.turnLimit,[0,20,30,40,50],0),rentMult:pk(+r.rentMult,[0.5,1,1.25,1.5,2],1),
- theme:pk(r.theme,['tassie','bne'],'tassie'),fullSetDouble:r.fullSetDouble!==false,casino:r.casino!==false,pokies:r.pokies!==false,auctions:r.auctions!==false,trading:r.trading!==false,jailDouble:r.jailDouble===true,teams:pk(r.teams,['off','2v2','2v2v2','2v2v2v2','3v3','4v4'],'off'),teamPool:r.teamPool===true,teamPick:pk(r.teamPick,['choose','random'],'choose')}}
-function newGame(list,rules){const g0=newGame0(list,rules);if(g0.nt&&rules.teamPool){g0.pool=Array(g0.nt).fill(0);g0.players.forEach(p=>{g0.pool[p.team]+=rules.startCash});fixPool(g0)}return g0}
+ theme:pk(r.theme,['tassie','bne'],'tassie'),fullSetDouble:r.fullSetDouble!==false,casino:r.casino!==false,pokies:r.pokies!==false,auctions:r.auctions!==false,trading:r.trading!==false,jailDouble:r.jailDouble===true,teams:pk(r.teams,['off','2v2','2v2v2','2v2v2v2','3v3','4v4'],'off'),teamPool:r.teamPool===true,orderCash:r.orderCash===true,teamPick:pk(r.teamPick,['choose','random'],'choose')}}
+function newGame(list,rules){const g0=newGame0(list,rules);{const b=balBonus(rules,g0.players.length);if(g0.players.length>=2&&b.some(x=>x>0)){g0.players.forEach((p,i)=>{p.cash+=b[i]});g0.bal=b;log(g0,'Player Order Cash Balancing: '+g0.players.map((p,i)=>b[i]>0?p.name+' +$'+b[i]:null).filter(Boolean).join(', ')+' to even out the first-move advantage')}}if(g0.nt&&rules.teamPool){g0.pool=Array(g0.nt).fill(0);g0.players.forEach(p=>{g0.pool[p.team]+=rules.startCash});fixPool(g0)}return g0}
 function fixPool(g){if(!g||!g.nt||!g.rules||!g.rules.teamPool)return;if(!g.pool){g.pool=Array(g.nt).fill(0);const seen={};g.players.forEach(p=>{if(!seen[p.team]){seen[p.team]=1;g.pool[p.team]=+p.cash||0}})}
  g.players.forEach(p=>{const d=Object.getOwnPropertyDescriptor(p,'cash');if(d&&d.get)return;Object.defineProperty(p,'cash',{get(){return g.pool[p.team]},set(v){g.pool[p.team]=v},enumerable:true,configurable:true})})}
 function newGame0(list,rules){return{rules,nt:TEAMCFG[rules.teams]?TEAMCFG[rules.teams][0]:0,players:list.map(p=>({name:p.name,color:p.color,bot:p.bot,team:p.team>=0?p.team:0,cash:rules.startCash,pos:0,jail:0,out:false})),
