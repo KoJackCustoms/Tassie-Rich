@@ -1992,7 +1992,7 @@ body.v3d #v3col #chp.cc{width:100%!important;padding:10px 14px!important;flex-di
 body.v3d #v3bar{right:auto;left:12px;justify-content:flex-start}
 body.v3d #scr-game .wrap{--s0:min(calc(96vw - 18px),calc(92vh - 18px))}
 body.v3d #scr-game .wrap .board{--s:calc(var(--s0) * 2)}
-@media(min-width:1180px){body.v3d #scr-game .wrap{--s0:min(max(430px,calc(100vw - 880px)),640px);justify-content:center}}
+@media(min-width:1180px){body.v3d #scr-game .wrap{--s0:clamp(400px,min(calc((100vw - 665px) / 1.45),calc(88vh)),1100px);justify-content:flex-end;align-items:flex-start}body.v3d #scr-game .wrap #bwrap{flex:1 1 auto;min-width:0}}
 body.v3d #v3col #chp{box-sizing:border-box}
 @media(min-width:1180px){body.v3d #hud3{left:var(--dockx,50%)}}
 body.v3d #v3bar{bottom:auto;top:10px;left:10px}
