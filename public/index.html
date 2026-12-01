@@ -2116,7 +2116,7 @@ if(0&&typeof module!=='undefined')module.exports=dicePhys;
  bar.innerHTML='<button data-v="fol" class="on" title="Camera follows the active player">Follow</button><button data-v="ang">Angled</button><button data-v="top">Top-down</button><button data-v="cor">Corner</button><button data-v="l" title="Rotate left" aria-label="Rotate left">⟲</button><button data-v="r" title="Rotate right" aria-label="Rotate right">⟳</button><button data-v="spin">Spin</button><button data-v="reset">Reset</button><button data-v="flat">2D</button>';
  document.body.appendChild(bar);
  const tog=document.createElement('button');tog.id='v3tog';tog.textContent='3D view';bw.appendChild(tog);
- const ANG={tilt:52,yaw:0,zm:.98,px:0,py:0},S=Object.assign({},ANG),T=Object.assign({},ANG);
+ const ANG={tilt:52,yaw:0,zm:.83,px:0,py:0},S=Object.assign({},ANG),T=Object.assign({},ANG);
  let on=false,spin=false,raf=0,BS=0,follow=true,FZ=1.5;
  const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
  function apply(){const s=rig.style;s.setProperty('--tilt',S.tilt.toFixed(2)+'deg');s.setProperty('--tiltn',(-S.tilt).toFixed(2)+'deg');s.setProperty('--yaw',S.yaw.toFixed(2)+'deg');s.setProperty('--yawn',(-S.yaw).toFixed(2)+'deg');s.setProperty('--zm',S.zm.toFixed(3));s.setProperty('--px',S.px.toFixed(1)+'px');s.setProperty('--py',S.py.toFixed(1)+'px');const sz=rigbox.offsetWidth||600,m=-(1-Math.cos(S.tilt*Math.PI/180))*sz/2*.62;rigbox.style.marginTop=rigbox.style.marginBottom=m.toFixed(1)+'px';fixDecals()}
@@ -2125,15 +2125,15 @@ if(0&&typeof module!=='undefined')module.exports=dicePhys;
   const f=e=>{const r=+e.style.gridRow,c=+e.style.gridColumn,rt=r===mn?'top':r===mx?'bottom':'',ct=c===mn?'left':c===mx?'right':'';return[rt,ct]};
   let[a,b]=f(t);if(a&&b){const n=board.querySelector('.t[data-i="'+((+t.dataset.i+1)%ts.length)+'"]');if(n){const[a2,b2]=f(n);return a2&&b2?null:(a2||b2)}return null}return a||b||null}
  function followStep(){if(!follow||P.size)return;const k=board.querySelector('.t u .k.cur'),t=k&&k.closest('.t');if(!t)return;
-  const sd=sideOf(t);if(sd&&sd!==lastSide){lastSide=sd;const base=SIDEYAW[sd];Object.assign(T,{yaw:base+360*Math.round((T.yaw-base)/360),tilt:52,zm:.98,px:0,py:0})}}
+  const sd=sideOf(t);if(sd&&sd!==lastSide){lastSide=sd;const base=SIDEYAW[sd];Object.assign(T,{yaw:base+360*Math.round((T.yaw-base)/360),tilt:52,zm:.83,px:0,py:0})}}
  function loop(){raf=0;if(!on)return;if(spin)T.yaw+=.18;followStep();let moving=spin;for(const k of['tilt','yaw','zm','px','py']){const d=T[k]-S[k];if(Math.abs(d)>.01){S[k]+=d*.16;moving=true}else S[k]=T[k]}apply();raf=requestAnimationFrame(loop)}
  function kick(){if(on&&!raf)raf=requestAnimationFrame(loop)}
  function setFollow(x){follow=!!x;lastSide=null;mark('fol',follow);}
  function preset(v){spin=false;mark('spin',false);if(v==='fol'){setFollow(!follow);if(follow)bar.querySelectorAll('[data-v="ang"],[data-v="top"],[data-v="cor"]').forEach(b=>b.classList.remove('on'));kick();return}
   if(v!=='l'&&v!=='r'&&v!=='spin')setFollow(false);
-  if(v==='ang'){Object.assign(T,{tilt:52,yaw:Math.round(T.yaw/90)*90,zm:.98,px:0,py:0})}
-  else if(v==='top'){Object.assign(T,{tilt:0,yaw:Math.round(T.yaw/90)*90,zm:.98,px:0,py:0})}
-  else if(v==='cor'){Object.assign(T,{tilt:55,yaw:Math.round((T.yaw-45)/90)*90+45,zm:.72,px:0,py:0})}
+  if(v==='ang'){Object.assign(T,{tilt:52,yaw:Math.round(T.yaw/90)*90,zm:.83,px:0,py:0})}
+  else if(v==='top'){Object.assign(T,{tilt:0,yaw:Math.round(T.yaw/90)*90,zm:.83,px:0,py:0})}
+  else if(v==='cor'){Object.assign(T,{tilt:55,yaw:Math.round((T.yaw-45)/90)*90+45,zm:.61,px:0,py:0})}
   else if(v==='l'){T.yaw-=90}else if(v==='r'){T.yaw+=90}
   else if(v==='reset'){Object.assign(T,ANG);T.yaw=Math.round(S.yaw/360)*360}
   else if(v==='spin'){spin=!spin;mark('spin',spin)}
