@@ -72,18 +72,18 @@ const DEFAULT_RULES={startCash:1500,goSalary:200,maxPlayers:4,rentMult:1,fullSet
 const TEAMCFG={'2v2':[2,2],'2v2v2':[3,2],'2v2v2v2':[4,2],'3v3':[2,3],'4v4':[2,4]},TEAMNAMES=['Team Devils','Team Wallabies','Team Wombats','Team Platypus'];
 const rnd=n=>Math.floor(Math.random()*n);
 const pk=(v,a,d)=>a.includes(v)?v:d;
-function cleanRules(r){r=r||{};const q=cleanRules0(r);if(TEAMCFG[q.teams]){q.maxPlayers=TEAMCFG[q.teams][0]*TEAMCFG[q.teams][1]}return q}
+function cleanRules(r){r=r||{};const q=cleanRules0(r);if(TEAMCFG[q.teams])q.teamPool=true;if(TEAMCFG[q.teams]){q.maxPlayers=TEAMCFG[q.teams][0]*TEAMCFG[q.teams][1]}return q}
 function cleanRules0(r){return{
  startCash:pk(+r.startCash,[1000,1250,1500,2000,3000],1500),goSalary:pk(+r.goSalary,[100,150,175,200,300,500],200),
  map:pk(r.map,['std','big','quick','grand','wild'],'std'),maxPlayers:pk(+r.maxPlayers,[2,3,4,5,6,7,8],r.map==='quick'||r.map==='grand'?2:r.map==='wild'?3:4),turnLimit:pk(+r.turnLimit,[0,20,30,40,50],0),rentMult:pk(+r.rentMult,[0.5,1,1.25,1.5,2],1),
  theme:pk(r.theme,['tassie','bne'],'tassie'),fullSetDouble:r.fullSetDouble!==false,casino:r.casino!==false,pokies:r.pokies!==false,auctions:r.auctions!==false,trading:r.trading!==false,jailDouble:r.jailDouble===true,fastStart:r.fastStart===true,teams:pk(r.teams,['off','2v2','2v2v2','2v2v2v2','3v3','4v4'],'off'),teamPool:r.teamPool===true,orderCash:r.orderCash===true,teamPick:pk(r.teamPick,['choose','random'],'choose')}}
-function newGame(list,rules){const g0=newGame0(list,rules);if(g0.rules.fastStart){g0.ff=true;log(g0,'Fast start: auto-playing until 80% of properties are owned.')}{const b=balBonus(rules,g0.players.length);if(g0.players.length>=2&&b.some(x=>x>0)){g0.players.forEach((p,i)=>{p.cash+=b[i]});g0.bal=b;log(g0,'Player Order Cash Balancing: '+g0.players.map((p,i)=>b[i]>0?p.name+' +$'+b[i]:null).filter(Boolean).join(', ')+' to even out the first-move advantage')}}if(g0.nt&&rules.teamPool){g0.pool=Array(g0.nt).fill(0);g0.players.forEach(p=>{g0.pool[p.team]+=rules.startCash});fixPool(g0)}return g0}
+function newGame(list,rules){const g0=newGame0(list,rules);if(g0.rules.fastStart){g0.ff=true;log(g0,'Fast start: auto-playing until 60% of properties are owned.')}{const b=balBonus(rules,g0.players.length);if(g0.players.length>=2&&b.some(x=>x>0)){g0.players.forEach((p,i)=>{p.cash+=b[i]});g0.bal=b;log(g0,'Player Order Cash Balancing: '+g0.players.map((p,i)=>b[i]>0?p.name+' +$'+b[i]:null).filter(Boolean).join(', ')+' to even out the first-move advantage')}}if(g0.nt&&rules.teamPool){g0.pool=Array(g0.nt).fill(0);g0.players.forEach(p=>{g0.pool[p.team]+=rules.startCash});fixPool(g0)}return g0}
 function fixPool(g){if(!g||!g.nt||!g.rules||!g.rules.teamPool)return;if(!g.pool){g.pool=Array(g.nt).fill(0);const seen={};g.players.forEach(p=>{if(!seen[p.team]){seen[p.team]=1;g.pool[p.team]=+p.cash||0}})}
  g.players.forEach(p=>{const d=Object.getOwnPropertyDescriptor(p,'cash');if(d&&d.get)return;Object.defineProperty(p,'cash',{get(){return g.pool[p.team]},set(v){g.pool[p.team]=v},enumerable:true,configurable:true})})}
-function newGame0(list,rules){return{rules,nt:TEAMCFG[rules.teams]?TEAMCFG[rules.teams][0]:0,players:list.map(p=>({name:p.name,color:p.color,bot:p.bot,team:p.team>=0?p.team:0,cash:rules.startCash,pos:0,jail:0,out:false})),
+function newGame0(list,rules){return{rules,nt:TEAMCFG[rules.teams]?TEAMCFG[rules.teams][0]:0,players:list.map((p,i)=>({ct:p.px?Math.max(0,list.findIndex(q=>q.pid&&q.pid===p.px)):i,name:p.name,color:p.color,bot:p.bot,team:p.team>=0?p.team:0,cash:rules.startCash,pos:0,jail:0,out:false})),
  own:{},trades:[],th:{},tid:0,auction:null,soft:false,gamble:false,spin:false,gs:null,cur:0,dice:[0,0],phase:'roll',pending:null,log:['Roll the dice to start.'],over:false,winner:null}}
 function ST(g){if(!g.st){const n=g.players.length,z=()=>g.players.map(()=>0);g.st={nw:[],land:{},rin:z(),rout:z(),big:null,dbl:z(),jl:z(),pk:z(),gam:z(),gbw:z(),gbl:z(),box:z(),tr:0,auc:0,bld:z(),bt:{}}}return g.st}
-function snap(g){const st=ST(g);st.nw.push([g.tn||0,g.players.map((p,i)=>p.out?0:netWorth(g,i))]);if(st.nw.length>240){st.nw=st.nw.filter((_,k)=>k%2===0||k===st.nw.length-1)}}
+function snap(g){const st=ST(g);st.nw.push([g.tn||0,g.players.map((p,i)=>p.out||TO(g,i)!==i?0:netWorth(g,i))]);if(st.nw.length>240){st.nw=st.nw.filter((_,k)=>k%2===0||k===st.nw.length-1)}}
 const BASE_NAMES=T.map(t=>t[0]);let CURTH='tassie';
 function useTheme(g){fixPool(g);const k=g&&g.rules&&g.rules.theme==='bne'?'bne':'tassie';if(k===CURTH)return;CURTH=k;T.forEach((t,i)=>{t[0]=k==='bne'&&BNE.names[i]!==undefined?BNE.names[i]:BASE_NAMES[i]})}
 const isB=g=>!!(g&&g.rules&&g.rules.theme==='bne');
@@ -94,6 +94,8 @@ function chkSets(g){if(!g||!g.own)return;const m={};T.forEach((t,i)=>{if(!onMap(
  const fs=g.fs||(g.fs={});for(const k in m){if(m[k].length<2)continue;const f=g.own[m[k][0]],o=f?f.o:-1,done=o>=0&&m[k].every(i=>g.own[i]&&g.own[i].o===o);
   if(done&&fs[k]!==o){fs[k]=o;if(g.players[o]&&!g.players[o].out)log(g,g.players[o].name+' completed the '+SETNAME[k]+' set ★')}else if(!done&&fs[k]!==undefined)delete fs[k]}}
 const tname=(g,k)=>(g.tnames&&g.tnames[k])||TEAMNAMES[k]||('Team '+(k+1));
+const TO=(g,pi)=>{if(!g.nt||!g.rules||!g.rules.teamPool)return pi;const p=g.players[pi];if(!p)return pi;const i=g.players.findIndex(x=>x.team===p.team&&!x.out);return i<0?pi:i};
+const tmem=(g,pi)=>{if(!g.nt||!g.rules||!g.rules.teamPool)return g.players[pi]&&!g.players[pi].out?[pi]:[];const t=g.players[pi].team;return g.players.map((x,k)=>k).filter(k=>g.players[k].team===t&&!g.players[k].out)};
 const mates=(g,a,b)=>!!g.nt&&a!==b&&g.players[a]&&g.players[b]&&g.players[a].team===g.players[b].team;
 const mine=(g,w,o)=>!!w&&(w.o===o||mates(g,w.o,o));
 const full=(g,o,grp)=>T.every((t,i)=>t[3]!==grp||!onMap(g,i)||mine(g,g.own[i],o));
@@ -106,11 +108,18 @@ function rent(g,i,o){const t=T[i],w=g.own[i],s=o&&o.s||g.dice[0]+g.dice[1];let r
  {const wk=g.wx&&g.wx.k;if(wk&&WX[wk]){const m=WX[wk].m(t);if(m)r*=m}}
  return Math.max(1,Math.round(r*g.rules.rentMult))}
 const bcost=i=>BC[T[i][3]];
-function bust(g,p){if(p.out)return;p.out=true;const pi=g.players.indexOf(p);
- for(const i of Object.keys(g.own))if(g.own[i].o===pi)delete g.own[i];
- p.pos=-1;p.debt=false;g.trades=g.trades.filter(t=>{const k=t.from!==pi&&t.to!==pi;if(!k)tst(g,t,'cancelled');return k});
- if(g.auction&&g.auction.lead===pi){g.auction.lead=null;g.auction.bid=0}
- log(g,p.name+' is bankrupt.');
+function bust(g,p,solo){if(p.out)return;const pi=g.players.indexOf(p),tp=g.nt&&g.rules.teamPool;
+ const kin=tp?g.players.map((x,k)=>k).filter(k=>g.players[k].team===p.team&&!g.players[k].out):[pi];
+ if(tp&&solo&&kin.length>1){const ni=kin.find(k=>k!==pi);for(const i of Object.keys(g.own))if(g.own[i].o===pi)g.own[i].o=ni;
+  p.out=true;p.pos=-1;p.debt=false;g.trades=g.trades.filter(t=>{if(t.from===pi){tst(g,t,'cancelled');return false}if(t.to===pi)t.to=ni;t.acc=(t.acc||[]).filter(k=>k!==pi);t.ap=(t.ap||[]).filter(k=>k!==pi);return true});
+  if(g.auction&&g.auction.lead===pi){g.auction.lead=null;g.auction.bid=0}
+  log(g,p.name+' has left their team. '+g.players[ni].name+' carries on.');return}
+ const gone=new Set(kin);
+ for(const i of Object.keys(g.own))if(gone.has(g.own[i].o))delete g.own[i];
+ kin.forEach(k=>{const x=g.players[k];x.out=true;x.pos=-1;x.debt=false});
+ g.trades=g.trades.filter(t=>{const k=!gone.has(t.from)&&!gone.has(t.to);if(!k)tst(g,t,'cancelled');return k});
+ if(g.auction&&gone.has(g.auction.lead)){g.auction.lead=null;g.auction.bid=0}
+ log(g,tp&&kin.length>1?tname(g,p.team)+' is bankrupt.':p.name+' is bankrupt.');
  const al=g.players.filter(x=>!x.out);
  if(g.nt){const live=[...new Set(al.map(x=>x.team))];if(live.length<=1){g.over=true;if(live.length){g.winTeam=live[0];g.winner=tname(g,live[0]);log(g,g.winner+' wins Tasmania!')}else{g.winner=null;log(g,'Game over.')}snap(g)}return}
  if(al.length<=1){g.over=true;g.winner=al[0]?al[0].name:null;log(g,al[0]?al[0].name+' wins Tasmania!':'Game over.');snap(g)}}
@@ -120,14 +129,14 @@ function pay(g,p,to,a){if(p.out)return;p.cash-=a;if(to)to.cash+=a;if(p.cash>=0)r
   if((g.soft&&hasAssets(g,p))||aid){p.debt=true;if(!g.soft){g.phase='debt';g.gamble=false;g.spin=false}
    log(g,p.name+' is $'+(-p.cash)+' short and must raise cash'+(aid?' (a teammate can bail them out)':'')+'.');return}}
  liquidate(g,p)}
-const hasAssets=(g,p)=>{const pi=g.players.indexOf(p),pl=g.nt&&g.rules.teamPool,ow=o=>o===pi||(pl&&g.players[o]&&!g.players[o].out&&g.players[o].team===p.team);return Object.keys(g.own).some(i=>ow(g.own[i].o)&&(g.own[i].l>0||!g.own[i].m))};
+const hasAssets=(g,p)=>{const o=TO(g,g.players.indexOf(p));return Object.keys(g.own).some(i=>g.own[i].o===o&&(g.own[i].l>0||!g.own[i].m))};
 const mval=i=>Math.round(T[i][2]/2),umcost=i=>Math.round(T[i][2]/2*1.1),hrefund=i=>Math.floor(bcost(i)/2);
 const grp=(i,g)=>T[i][1]==='p'?T.map((t,k)=>k).filter(k=>T[k][1]==='p'&&T[k][3]===T[i][3]&&onMap(g,k)):[i];
-const glv=(g,pi,i)=>grp(i,g).map(k=>g.own[k]&&g.own[k].o===pi?g.own[k].l:0);
+const glv=(g,pi,i)=>grp(i,g).map(k=>g.own[k]&&g.own[k].o===TO(g,pi)?g.own[k].l:0);
 function tst(g,t,st){if(g.th&&g.th[t.id])g.th[t.id].st=st}
 function sweep(g){g.trades=g.trades.filter(t=>{const ok=validTrade(g,t,false);if(!ok)tst(g,t,'expired');return ok})}
 function liquidate(g,p){const pi=g.players.indexOf(p);
- while(p.cash<0){const mine=Object.keys(g.own).map(Number).filter(i=>g.own[i].o===pi);
+ while(p.cash<0){const mine=Object.keys(g.own).map(Number).filter(i=>g.own[i].o===TO(g,pi));
   const hs=mine.filter(i=>g.own[i].l>0&&g.own[i].l>=Math.max(...glv(g,pi,i))).sort((a,b)=>T[b][2]-T[a][2]);
   if(hs.length){const i=hs[0];g.own[i].l--;p.cash+=hrefund(i);log(g,p.name+' sells a house on '+T[i][0]+' (+$'+hrefund(i)+')');continue}
   const ms=mine.filter(i=>!g.own[i].m).sort((a,b)=>T[b][2]-T[a][2]);
@@ -137,25 +146,26 @@ function liquidate(g,p){const pi=g.players.indexOf(p);
 const busy=(g)=>g.auction?'Wait for the auction to finish.':null;
 function ownTurnOnly(g,pi,debtOk){const p=g.players[pi];if(g.cur===pi)return null;if(debtOk&&p&&(p.cash<0||p.debt))return null;return 'You can only do that on your own turn.'}
 function doMortgage(g,pi,i){i=+i;const p=g.players[pi],w=g.own[i];if(g.over||g.auction)return 'Not now.';{const e=ownTurnOnly(g,pi,true);if(e)return e}
- if(!p||p.out||!w||w.o!==pi)return "That isn't yours.";if(w.m)return 'Already mortgaged.';
- if(grp(i,g).some(k=>g.own[k]&&g.own[k].o===pi&&g.own[k].l>0))return 'Sell the houses on that colour first.';
+ if(!p||p.out||!w||w.o!==TO(g,pi))return "That isn't yours.";if(w.m)return 'Already mortgaged.';
+ if(grp(i,g).some(k=>g.own[k]&&g.own[k].o===TO(g,pi)&&g.own[k].l>0))return 'Sell the houses on that colour first.';
  w.m=true;p.cash+=mval(i);log(g,p.name+' mortgages '+T[i][0]+' (+$'+mval(i)+')');return null}
 function doUnmortgage(g,pi,i){i=+i;const p=g.players[pi],w=g.own[i];if(g.over||g.auction)return 'Not now.';{const e=ownTurnOnly(g,pi,false);if(e)return e}
- if(!p||p.out||!w||w.o!==pi||!w.m)return 'Not mortgaged.';const c=umcost(i);if(p.cash<c)return 'Paying off the mortgage costs $'+c+'.';
+ if(!p||p.out||!w||w.o!==TO(g,pi)||!w.m)return 'Not mortgaged.';const c=umcost(i);if(p.cash<c)return 'Paying off the mortgage costs $'+c+'.';
  w.m=false;p.cash-=c;log(g,p.name+' pays off the mortgage on '+T[i][0]+' (-$'+c+')');return null}
 function doSellHouse(g,pi,i){i=+i;const p=g.players[pi],w=g.own[i];if(g.over||g.auction)return 'Not now.';{const e=ownTurnOnly(g,pi,true);if(e)return e}
- if(!p||p.out||!w||w.o!==pi||!(w.l>0))return 'No houses to sell.';
+ if(!p||p.out||!w||w.o!==TO(g,pi)||!(w.l>0))return 'No houses to sell.';
  if(w.l<Math.max(...glv(g,pi,i)))return 'Sell evenly: sell from the tile with the most houses first.';const hot=w.l===5,bt=ST(g).bt,undo=(bt[i]||0)>0,amt=undo?bcost(i):hrefund(i);if(undo)bt[i]--;w.l--;p.cash+=amt;log(g,p.name+' sells '+(hot?'a hotel':'a house')+' on '+T[i][0]+' (+$'+amt+(undo?', undone':'')+')');return null}
 function autoSettle(g){if(g&&g.phase==='debt'){const p=g.players[g.cur];if(p&&!p.out&&p.cash>=0){p.debt=false;g.phase='act'}}}
 function doSettle(g,pi){const p=g.players[pi];if(g.cur!==pi||g.phase!=='debt')return 'Not now.';
  if(p.cash<0)return 'You are still $'+(-p.cash)+' short.';p.debt=false;g.phase='act';return null}
 function doBail(g,pi,to){if(!g.nt)return 'Not a team game.';if(g.rules.teamPool)return 'Your team money is already pooled.';const p=g.players[pi],d=g.players[to];if(!p||!d||p.out||d.out||!mates(g,pi,to))return 'You can only help a teammate.';if(g.over||g.cur!==to||g.phase!=='debt'||d.cash>=0)return 'They are not in debt.';
  const a=Math.min(-d.cash,p.cash);if(a<=0)return "You don't have any cash to give.";p.cash-=a;d.cash+=a;log(g,p.name+' bails '+d.name+' out with $'+a);return null}
+function forfeit(g,pi){const p=g.players[pi];if(!p||p.out||g.over)return;log(g,p.name+' left the game and forfeits.');const mine=g.cur===pi;bust(g,p,true);if(mine&&!g.over){g.pending=null;g.phase='act';g.dbl=0;endTurn(g)}}
 function doBankrupt(g,pi){const p=g.players[pi];if(g.cur!==pi||g.phase!=='debt')return 'Not now.';bust(g,p);if(!g.over)endTurn(g);return null}
 /* ---- auctions ---- */
 function startAuction(g,i,now){now=now||Date.now();if(g.auction||!g.rules.auctions||g.own[i]||!'ptu'.includes(T[i][1]))return false;ST(g).auc++;
  const lim={};g.players.forEach((p,k)=>{if(!p.bot||p.out)return;
-  const completes=T[i][1]==='p'&&grp(i,g).filter(j=>j!==i).every(j=>g.own[j]&&g.own[j].o===k);
+  const completes=T[i][1]==='p'&&grp(i,g).filter(j=>j!==i).every(j=>g.own[j]&&g.own[j].o===TO(g,k));
   lim[k]=Math.round(T[i][2]*(0.65+Math.random()*0.5)*(completes?1.7:1))});
  g.auction={tile:i,bid:0,lead:null,ends:now+12000,lim};g.pending=null;log(g,'Auction: '+T[i][0]+' (list price $'+T[i][2]+')');return true}
 function declineBuy(g,pi){const i=g.pending;g.pending=null;if(g.phase==='buy')g.phase='act';if(i!=null)startAuction(g,i)}
@@ -170,57 +180,85 @@ function botAuction(g,now){const a=g.auction;if(!a)return false;
  return false}
 function auctionSettle(g,now){const a=g.auction;if(!a||(now||Date.now())<a.ends)return false;g.auction=null;
  const p=a.lead!=null?g.players[a.lead]:null;
- if(p&&!p.out&&p.cash>=a.bid&&!g.own[a.tile]){p.cash-=a.bid;g.own[a.tile]={o:a.lead,l:0};log(g,p.name+' wins '+T[a.tile][0]+' at auction for $'+a.bid)}
+ if(p&&!p.out&&p.cash>=a.bid&&!g.own[a.tile]){p.cash-=a.bid;g.own[a.tile]={o:TO(g,a.lead),l:0};log(g,p.name+' wins '+T[a.tile][0]+' at auction for $'+a.bid)}
  else log(g,'Nobody bought '+T[a.tile][0]+'.');
  sweep(g);return true}
 /* ---- trades ---- */
-function tradeWhy(g,t,cash){const F=g.players[t.from],O=g.players[t.to];if(!F||!O||F.out||O.out||t.from===t.to)return 'One of the players is no longer in the game.';
+function tradeWhy(g,t,cash){const F=g.players[t.from],O=g.players[t.to];if(!F||!O||F.out||O.out||t.from===t.to||mates(g,t.from,t.to))return 'One of the teams is no longer in the game.';
  if(!t.give.cash&&!t.get.cash&&!t.give.tiles.length&&!t.get.tiles.length)return 'The offer is empty.';
+ const fo=TO(g,t.from),to=TO(g,t.to);
  const ok=(tiles,o)=>tiles.every(i=>g.own[i]&&g.own[i].o===o);
- if(!ok(t.give.tiles,t.from)||!ok(t.get.tiles,t.to))return 'A property in this trade has changed hands.';
+ if(!ok(t.give.tiles,fo)||!ok(t.get.tiles,to))return 'A property in this trade has changed hands.';
  const hb=(tiles,o)=>tiles.some(i=>grp(i,g).some(k=>g.own[k]&&g.own[k].o===o&&g.own[k].l>0));
- if(hb(t.give.tiles,t.from)||hb(t.get.tiles,t.to))return 'Sell the houses on those colours first.';
- if(cash){if(t.give.cash>0&&F.cash<t.give.cash)return g.players[t.from].name+" doesn't have $"+t.give.cash+' any more.';if(t.get.cash>0&&O.cash<t.get.cash)return g.players[t.to].name+" doesn't have $"+t.get.cash+'.'}return null}
+ if(hb(t.give.tiles,fo)||hb(t.get.tiles,to))return 'Sell the houses on those colours first.';
+ if(cash){if(t.give.cash>0&&F.cash<t.give.cash)return (g.nt?tname(g,F.team):F.name)+" doesn't have $"+t.give.cash+' any more.';if(t.get.cash>0&&O.cash<t.get.cash)return (g.nt?tname(g,O.team):O.name)+" doesn't have $"+t.get.cash+'.'}return null}
 function validTrade(g,t,cash){return !tradeWhy(g,t,cash)}
 function cleanSide(x){x=x||{};const c=Math.max(0,Math.min(1e6,Math.trunc(+x.cash)||0));
  const tl=[...new Set((Array.isArray(x.tiles)?x.tiles:[]).map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<T.length&&'ptu'.includes(T[i][1])))].slice(0,12);return{cash:c,tiles:tl}}
+const sd=(g,k)=>g.nt?tname(g,g.players[k].team):g.players[k].name;
+function thRec(g,t){g.th=g.th||{};const F=g.players[t.from],O=g.players[t.to],o=g.th[t.id]||{};g.th[t.id]=Object.assign(o,{id:t.id,from:t.from,to:t.to,give:t.give,get:t.get,st:o.st&&o.st!=='open'&&o.st!=='prep'?o.st:(t.stage==='prep'?'prep':'open'),re:o.re||0,fn:g.nt?sd(g,t.from):F.name,tn:g.nt?sd(g,t.to):O.name,fc:F.color,tc:O.color,note:t.note,stage:t.stage,by:t.by,ap:t.ap||[],acc:t.acc||[]})}
+function tradeOpen(g,t){t.stage='open';t.acc=[];thRec(g,t);const F=g.players[t.from];
+ log(g,t.re?F.name+' counters '+sd(g,t.to)+"'s offer with a new [[T"+t.id+"]]":(g.nt?F.name+' ('+sd(g,t.from)+')':F.name)+' offers '+sd(g,t.to)+' a [[T'+t.id+']]')}
 function tradeOffer(g,from,to,give,get,now,counter,note){if(g.over)return 'Not now.';if(!g.rules.trading)return 'Trading is switched off.';
- const F=g.players[from],O=g.players[to];if(!F||!O||F.out||O.out||from===to)return 'Pick another player.';
- const t={id:++g.tid,from,to,give:cleanSide(give),get:cleanSide(get),at:now||Date.now(),note:String(note||'').replace(/[<>&"'`]/g,'').trim().slice(0,80)};
+ const F=g.players[from],O=g.players[to];if(!F||!O||F.out||O.out||from===to)return g.nt?'Pick another team.':'Pick another player.';if(mates(g,from,to))return 'Pick another team.';
+ const t={id:++g.tid,from,to:TO(g,to),give:cleanSide(give),get:cleanSide(get),at:now||Date.now(),note:String(note||'').replace(/[<>&"'`]/g,'').trim().slice(0,80),stage:'open',by:from,ap:[from],acc:[]};
  {const why=tradeWhy(g,t,false);if(why)return why}
  if(t.give.cash>0&&F.cash<t.give.cash)return "You don't have that much cash.";
  if(g.trades.filter(x=>x.from===from).length>=3)return 'You already have 3 open offers.';
- const orig=counter?g.trades.find(x=>x.id===+counter&&x.to===from&&x.from===to):null;
- if(orig){g.trades=g.trades.filter(x=>x!==orig);tst(g,orig,'countered')}
- g.trades.push(t);g.th=g.th||{};g.th[t.id]={id:t.id,from,to,give:t.give,get:t.get,st:'open',re:orig?orig.id:0,fn:F.name,tn:O.name,fc:F.color,tc:O.color,note:t.note};
+ const orig=counter?g.trades.find(x=>x.id===+counter&&x.stage!=='prep'&&TO(g,x.to)===TO(g,from)&&TO(g,x.from)===TO(g,to)):null;
+ if(orig){g.trades=g.trades.filter(x=>x!==orig);tst(g,orig,'countered');t.re=orig.id}
+ g.trades.push(t);g.th=g.th||{};
+ const need=g.nt?tmem(g,from).filter(k=>k!==from&&!g.players[k].bot&&g.players[k].ct!==F.ct):[];
+ if(need.length){t.stage='prep';t.need=need}
+ thRec(g,t);if(orig)g.th[t.id].re=orig.id;
  const ks=Object.keys(g.th);if(ks.length>60)delete g.th[ks[0]];
- log(g,orig?F.name+' counters '+O.name+"'s offer with a new [[T"+t.id+"]]":F.name+' offers '+O.name+' a [[T'+t.id+']]');
- if(mates(g,from,to)){const e=tradeAccept(g,to,t.id);if(e){g.trades=g.trades.filter(x=>x!==t);delete g.th[t.id];return e}}
+ if(t.stage==='open')tradeOpen(g,t);
  return null}
-function tradeAccept(g,pi,id){const t=g.trades.find(x=>x.id===+id);if(!t||t.to!==pi)return 'That offer is gone.';
+const sib=(g,pi)=>g.players.map((x,k)=>k).filter(k=>!g.players[k].out&&g.players[k].team===g.players[pi].team&&g.players[k].ct===g.players[pi].ct);
+function tradeApprove(g,pi,id){const t=g.trades.find(x=>x.id===+id);if(!t||t.stage!=='prep')return 'That proposal is gone.';
+ if(TO(g,pi)!==TO(g,t.from)||g.players[pi].out)return 'That is not your team’s proposal.';
+ {const why=tradeWhy(g,t,false);if(why)return why}
+ t.ap=t.ap||[];sib(g,pi).forEach(k=>{if(!t.ap.includes(k))t.ap.push(k)});
+ const need=tmem(g,t.from).filter(k=>!g.players[k].bot);
+ if(need.every(k=>t.ap.includes(k)))tradeOpen(g,t);else thRec(g,t);return null}
+function tradeAmend(g,pi,id,give,get,note){const t=g.trades.find(x=>x.id===+id);if(!t||t.stage!=='prep')return 'That proposal is gone.';
+ if(TO(g,pi)!==TO(g,t.from)||g.players[pi].out)return 'That is not your team’s proposal.';
+ const n={from:t.from,to:t.to,give:cleanSide(give),get:cleanSide(get)};
+ {const why=tradeWhy(g,n,false);if(why)return why}
+ if(n.give.cash>0&&g.players[t.from].cash<n.give.cash)return 'Your team does not have that much cash.';
+ t.give=n.give;t.get=n.get;if(note!==undefined)t.note=String(note||'').replace(/[<>&"'`]/g,'').trim().slice(0,80);
+ t.by=pi;t.ap=sib(g,pi);
+ const need=tmem(g,t.from).filter(k=>!g.players[k].bot);
+ if(need.every(k=>t.ap.includes(k)))tradeOpen(g,t);else thRec(g,t);return null}
+function tradeAccept(g,pi,id){const t=g.trades.find(x=>x.id===+id);if(!t||t.stage==='prep'||TO(g,t.to)!==TO(g,pi)||g.players[pi].out)return 'That offer is gone.';
  {const why=tradeWhy(g,t,true);if(why)return why}
- const F=g.players[t.from],O=g.players[t.to];F.cash+=t.get.cash-t.give.cash;O.cash+=t.give.cash-t.get.cash;
- t.give.tiles.forEach(i=>{g.own[i].o=t.to});t.get.tiles.forEach(i=>{g.own[i].o=t.from});
+ t.acc=t.acc||[];sib(g,pi).forEach(k=>{if(!t.acc.includes(k))t.acc.push(k)});
+ const need=tmem(g,t.to);
+ if(!need.every(k=>t.acc.includes(k))){thRec(g,t);log(g,g.players[pi].name+' accepts [[T'+t.id+']]. Waiting for '+need.filter(k=>!t.acc.includes(k)).map(k=>g.players[k].name).join(' and ')+'.');return null}
+ const F=g.players[t.from],O=g.players[t.to],fo=TO(g,t.from),to=TO(g,t.to);F.cash+=t.get.cash-t.give.cash;O.cash+=t.give.cash-t.get.cash;
+ t.give.tiles.forEach(i=>{g.own[i].o=to});t.get.tiles.forEach(i=>{g.own[i].o=fo});
  g.trades=g.trades.filter(x=>x!==t);tst(g,t,'accepted');ST(g).tr++;
  const d=t=>t.length?t.map(i=>T[i][0]).join(', '):'';
- log(g,F.name+' and '+O.name+' agree a [[T'+t.id+']]: '+[d(t.give.tiles),t.give.cash?'$'+t.give.cash:''].filter(Boolean).join(' + ')+' for '+[d(t.get.tiles),t.get.cash?'$'+t.get.cash:''].filter(Boolean).join(' + '));
+ log(g,sd(g,t.from)+' and '+sd(g,t.to)+' agree a [[T'+t.id+']]: '+[d(t.give.tiles),t.give.cash?'$'+t.give.cash:''].filter(Boolean).join(' + ')+' for '+[d(t.get.tiles),t.get.cash?'$'+t.get.cash:''].filter(Boolean).join(' + '));
  sweep(g);return null}
-function tradeDecline(g,pi,id){const t=g.trades.find(x=>x.id===+id);if(!t||(t.to!==pi&&t.from!==pi))return 'That offer is gone.';
+function tradeDecline(g,pi,id){const t=g.trades.find(x=>x.id===+id);if(!t)return 'That offer is gone.';const fm=TO(g,t.from)===TO(g,pi),tm=TO(g,t.to)===TO(g,pi);if(!fm&&!tm)return 'That offer is gone.';
+ if(t.stage==='prep'&&!fm)return 'That offer is gone.';
  g.trades=g.trades.filter(x=>x!==t);
- if(t.to===pi){tst(g,t,'declined');log(g,g.players[pi].name+' declines '+g.players[t.from].name+"'s [[T"+t.id+"]]")}
- else{tst(g,t,'withdrawn');log(g,g.players[pi].name+' withdraws their [[T'+t.id+']] to '+g.players[t.to].name)}return null}
+ if(t.stage==='prep'){tst(g,t,'withdrawn');return null}
+ if(tm&&!fm){tst(g,t,'declined');log(g,g.players[pi].name+' declines '+sd(g,t.from)+"'s [[T"+t.id+"]]")}
+ else{tst(g,t,'withdrawn');log(g,g.players[pi].name+' withdraws their [[T'+t.id+']] to '+sd(g,t.to))}return null}
 function tval(g,pi,i,gain){let v=T[i][2]*(g.own[i]&&g.own[i].m?0.6:1);
- if(T[i][1]==='p'){const gr=grp(i,g),mine=gr.filter(j=>j!==i&&g.own[j]&&g.own[j].o===pi).length;
+ if(T[i][1]==='p'){const gr=grp(i,g),mine=gr.filter(j=>j!==i&&g.own[j]&&g.own[j].o===TO(g,pi)).length;
   if(mine===gr.length-1)v*=1.8;else if(!gain&&mine>=1&&gr.length>2)v*=1.1}return v}
-function botTradeReply(g,t){const B=g.players[t.to];if(!B||!B.bot)return null;
- const inn=t.give.cash+t.give.tiles.reduce((a,i)=>a+tval(g,t.to,i,true),0);
- const out=t.get.cash+t.get.tiles.reduce((a,i)=>a+tval(g,t.to,i,false),0);
+function botTradeReply(g,t,bi){if(bi==null)bi=t.to;const B=g.players[bi];if(!B||!B.bot||B.out)return null;
+ const inn=t.give.cash+t.give.tiles.reduce((a,i)=>a+tval(g,bi,i,true),0);
+ const out=t.get.cash+t.get.tiles.reduce((a,i)=>a+tval(g,bi,i,false),0);
  return inn>=out*1.15&&B.cash-t.get.cash>=50?'accept':'decline'}
 function buy(g,p){const i=p.pos,t=T[i];if(!t||!'ptu'.includes(t[1])||g.own[i]||p.cash<t[2])return false;
- p.cash-=t[2];g.own[i]={o:g.players.indexOf(p),l:0};log(g,p.name+' buys '+t[0]+' ($'+t[2]+')');g.pending=null;return true}
-function netWorth(g,i){const p=g.players[i];let v=p.cash;if(g.nt&&g.rules.teamPool){const n=g.players.filter(q=>!q.out&&q.team===p.team).length||1;v=Math.round(p.cash/n)}for(const k of Object.keys(g.own)){const w=g.own[k];if(w.o!==i)continue;const t=T[k];v+=w.m?Math.round(t[2]/2):t[2];if(t[1]==='p'&&w.l)v+=w.l*bcost(+k)}return v}
+ p.cash-=t[2];g.own[i]={o:TO(g,g.players.indexOf(p)),l:0};log(g,p.name+' buys '+t[0]+' ($'+t[2]+')');g.pending=null;return true}
+function netWorth(g,i){const p=g.players[i];let v=p.cash;const oo=TO(g,i);for(const k of Object.keys(g.own)){const w=g.own[k];if(w.o!==oo)continue;const t=T[k];v+=w.m?Math.round(t[2]/2):t[2];if(t[1]==='p'&&w.l)v+=w.l*bcost(+k)}return v}
 function limitEnd(g){const L=g.rules.turnLimit;if(!L||g.over)return;const alive=g.players.filter(p=>!p.out).length;if((g.tn||0)<L*alive)return;
- if(g.nt){const tw=Array.from({length:g.nt},()=>0);g.players.forEach((p,i)=>{if(!p.out)tw[p.team]+=netWorth(g,i)});let bt=0;tw.forEach((v,k)=>{if(v>tw[bt])bt=k});g.over=true;g.winTeam=bt;g.winner=tname(g,bt);log(g,'Turn limit reached. '+g.winner+' wins with $'+tw[bt]+' in cash and property.');snap(g);return}
+ if(g.nt){const tw=Array.from({length:g.nt},()=>0);const sn={};g.players.forEach((p,i)=>{if(!p.out&&!sn[p.team]){sn[p.team]=1;tw[p.team]+=netWorth(g,i)}});let bt=0;tw.forEach((v,k)=>{if(v>tw[bt])bt=k});g.over=true;g.winTeam=bt;g.winner=tname(g,bt);log(g,'Turn limit reached. '+g.winner+' wins with $'+tw[bt]+' in cash and property.');snap(g);return}
  let best=-Infinity,bi=-1;g.players.forEach((p,i)=>{if(p.out)return;const v=netWorth(g,i);if(v>best){best=v;bi=i}});
  if(bi<0)return;g.over=true;g.winner=g.players[bi].name;log(g,'Turn limit reached. '+g.winner+' wins with $'+best+' in cash and property.')}
 function endTurn(g){if(g.over)return;if(g.pending!=null&&!g.own[g.pending]&&!g.auction&&g.rules.auctions!==false){const i=g.pending;g.pending=null;startAuction(g,i)}{const st=ST(g),q0=g.players[g.cur];if(q0&&inRisdon(q0))st.jl[g.cur]++;st.bt={}}g.tn=(g.tn||0)+1;snap(g);if(g.rules.map==='wild'&&g.tn%6===0){const ks=Object.keys(WX).filter(k=>k!==(g.wx&&g.wx.k)),k=ks[rnd(ks.length)];g.wx={k};log(g,'Weather: '+WX[k].n+'. '+WX[k].d+'.')}limitEnd(g);if(g.over){snap(g);return}let n=0;do{g.cur=(g.cur+1)%g.players.length;n++}while(g.players[g.cur].out&&n<20);g.dbl=0;const q=g.players[g.cur];g.phase=q&&q.jail>0&&q.pos===10?'jail':'roll';g.pending=null;g.gamble=false;g.spin=false}
@@ -379,8 +417,8 @@ function dev0(g,ev,b){const pi=Math.trunc(+b.p),P=g.players[pi],ti=Math.trunc(+b
  case 'bust':{if(noP())return 'Pick a player.';bust(g,P);if(!g.over&&pi===g.cur)endTurn(g);return null}
  default:return 'Unknown dev action.'}}
 function botBuild(g,pi){const p=g.players[pi];
- for(const i of Object.keys(g.own)){const w=g.own[i];if(w.o===pi&&w.m&&p.cash>umcost(i)+400){w.m=false;p.cash-=umcost(i);log(g,p.name+' pays off the mortgage on '+T[i][0])}}
- for(const i of Object.keys(g.own)){const w=g.own[i];if(w.o===pi&&T[i][1]==='p'&&w.l<5&&full(g,pi,T[i][3])&&!grp(+i,g).some(k=>g.own[k].m)&&w.l<=Math.min(...glv(g,pi,+i))&&p.cash>bcost(i)+350){p.cash-=bcost(i);w.l++;log(g,p.name+' builds '+(w.l===5?'a hotel':'a house')+' on '+T[i][0])}}}
+ for(const i of Object.keys(g.own)){const w=g.own[i];if(w.o===TO(g,pi)&&w.m&&p.cash>umcost(i)+400){w.m=false;p.cash-=umcost(i);log(g,p.name+' pays off the mortgage on '+T[i][0])}}
+ for(const i of Object.keys(g.own)){const w=g.own[i];if(w.o===TO(g,pi)&&T[i][1]==='p'&&w.l<5&&full(g,pi,T[i][3])&&!grp(+i,g).some(k=>g.own[k].m)&&w.l<=Math.min(...glv(g,pi,+i))&&p.cash>bcost(i)+350){p.cash-=bcost(i);w.l++;log(g,p.name+' builds '+(w.l===5?'a hotel':'a house')+' on '+T[i][0])}}}
 const inRisdon=p=>p.jail>0&&p.pos===10;
 function rollDice(g){if(g.force){const d=g.force;g.force=null;return d}return[1+rnd(6),1+rnd(6)]}
 function moveLand(g,p,pi,ev,auto,n){ev.push({t:'move',p:pi,from:p.pos,n});
@@ -414,7 +452,7 @@ function doJailFree(g,pi,ev){const p=g.players[pi];if(g.over||g.cur!==pi||g.phas
  p.jf--;p.jail=0;p.jt=0;g.phase='roll';log(g,p.name+' plays a Get Out of Risdon Free card');ev.push({t:'jail',p:pi,m:'plays a Get Out of Risdon Free card and walks out. Roll the dice!',ok:1});return null}
 function doJailAuto(g,ev){const pi=g.cur,p=g.players[pi];if(p.jf>0){doJailFree(g,pi,ev);if(g.phase==='roll'){doRoll(g,ev,true);return}}if(p.cash>=300)doJailPay(g,pi,ev);else{g.phase='jail';doJailRoll(g,pi,ev,true)}}
 function ffFrac(g){let n=0,o=0;T.forEach((t,i)=>{if('ptu'.includes(t[1])&&onMap(g,i)){n++;if(g.own[i])o++}});return n?o/n:1}
-function ffCheck(g){if(!g.ff)return;const fr=ffFrac(g);if(fr>(g.ffB||0)){g.ffB=fr;g.ffS=0}else g.ffS=(g.ffS||0)+1;if(fr>=.8||g.over||g.players.filter(p=>!p.out).length<2||g.ffS>=60){g.ff=false;log(g,'Fast start finished: '+Math.round(ffFrac(g)*100)+'% of properties are owned. Over to you.')}}
+function ffCheck(g){if(!g.ff)return;const fr=ffFrac(g);if(fr>(g.ffB||0)){g.ffB=fr;g.ffS=0}else g.ffS=(g.ffS||0)+1;if(fr>=.6)g.ffE=1;const fa=g.players.findIndex(p=>!p.out);if((g.ffE&&g.cur===fa)||g.over||g.players.filter(p=>!p.out).length<2||g.ffS>=60){g.ff=false;log(g,'Fast start finished: '+Math.round(ffFrac(g)*100)+'% of properties are owned. Over to you.')}}
 function autoPlay(g,ev){g.auto=true;try{const c0=g.cur,t0=g.tn;let k=0;do{autoPlay0(g,ev);k++}while(g.ff&&!g.over&&g.cur===c0&&g.tn===t0&&k<8)}finally{g.auto=false;ffCheck(g)}}
 function autoPlay0(g,ev){if(g.over)return;const pi=g.cur,p=g.players[pi];
  if(g.phase==='jail'){doJailAuto(g,ev);return}
@@ -428,11 +466,11 @@ function autoPlay0(g,ev){if(g.over)return;const pi=g.cur,p=g.players[pi];
 function doBuild(g,pi,i){const p=g.players[pi];i=+i;
  if(g.over||g.cur!==pi||!(g.phase==='roll'||g.phase==='act'))return 'Not now.';
  if(g.auction)return 'Wait for the auction to finish.';
- const w=g.own[i];if(!w||w.o!==pi||T[i][1]!=='p'||w.l>=5||!full(g,pi,T[i][3]))return "You can't build there.";
+ const w=g.own[i];if(!w||w.o!==TO(g,pi)||T[i][1]!=='p'||w.l>=5||!full(g,pi,T[i][3]))return "You can't build there.";
  if(grp(i,g).some(k=>g.own[k].m))return 'Pay off the mortgage on that colour first.';
  if(w.l>Math.min(...glv(g,pi,i)))return 'Build evenly: add to your other tiles in this colour first.';
  const c=bcost(i);if(p.cash<c)return 'Building costs $'+c+'.';
  {const st=ST(g);st.bt[i]=(st.bt[i]||0)+1;st.bld[pi]++}p.cash-=c;w.l++;log(g,p.name+' builds '+(w.l===5?'a hotel':'a house')+' on '+T[i][0]+' (-$'+c+')');sweep(g);return null}
 function doSpin(g,pi,ev){if(g.over||g.cur!==pi||g.phase!=='spin')return 'Not now.';g.spin=false;g.phase='act';doSlot(g,g.players[pi],ev);return null}
-function animMs(ev){let m=0;for(const e of ev){m+=e.t==='roll'?1500:e.t==='move'?e.n*120+300:e.t==='warp'?500:e.t==='jail'?900:e.t==='card'?3200:e.t==='case'?8800:e.t==='slot'?5200:e.t==='breath'?9000:e.t==='visit'?3300:e.t==='gamble'?4200:0}return m}
-module.exports={ffFrac,ffCheck,pay,fixPool,tname,useTheme,chkSets,doBail,mates,TEAMCFG,TEAMNAMES,WX,LOOP,RT,BC,land,doJailFree,netWorth,autoSettle,doJailRoll,doJailPay,endOrAgain,doSpin,dev,CARDS,T,KN,COLORS,BOT_NAMES,DEFAULT_RULES,cleanRules,newGame,rent,doRoll,doBuild,buy,endTurn,animMs,log,bcost,doGamble,skipGamble,doMortgage,doUnmortgage,doSellHouse,doSettle,doBankrupt,startAuction,declineBuy,auctionBid,botAuction,auctionSettle,tradeOffer,tradeAccept,tradeDecline,botTradeReply,autoPlay,liquidate,RIDE_MAX,mval,umcost};
+function animMs(ev){let m=0;for(const e of ev){m+=e.t==='roll'?1500:e.t==='move'?e.n*120+300:e.t==='warp'?500:e.t==='jail'?900:e.t==='card'?3200:e.t==='case'?8800:e.t==='slot'?5200:e.t==='breath'?6800:e.t==='visit'?3300:e.t==='gamble'?4200:0}return m}
+module.exports={TO,tmem,tradeApprove,tradeAmend,forfeit,ffFrac,ffCheck,pay,fixPool,tname,useTheme,chkSets,doBail,mates,TEAMCFG,TEAMNAMES,WX,LOOP,RT,BC,land,doJailFree,netWorth,autoSettle,doJailRoll,doJailPay,endOrAgain,doSpin,dev,CARDS,T,KN,COLORS,BOT_NAMES,DEFAULT_RULES,cleanRules,newGame,rent,doRoll,doBuild,buy,endTurn,animMs,log,bcost,doGamble,skipGamble,doMortgage,doUnmortgage,doSellHouse,doSettle,doBankrupt,startAuction,declineBuy,auctionBid,botAuction,auctionSettle,tradeOffer,tradeAccept,tradeDecline,botTradeReply,autoPlay,liquidate,RIDE_MAX,mval,umcost};
